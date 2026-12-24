@@ -1,18 +1,12 @@
-An elegant and light weight music player
+A small, fast music player for the songs on your phone. No ads, ever.
 
-Features
+🎵 Browse songs, artists and albums, with search and sorting
+🎵 Fast scrollbar for large libraries
+🎵 Queue you can reorder, with shuffle and repeat
+🎵 Controls on the lock screen, in notifications and on your headset
+🎵 Sleep timer
+🎵 Light and dark mode, with 38 accent colors
+🎵 Hide folders you don't want in your library
+🎵 Under 2 MB and open source
 
-- No Ads forever
-- Listen to music
-- Simple and modern design
-- Blazing fast performance and minimal battery usage
-- Manage the queue and shuffle/ repeat mode
-- Change the accent of the app
-- Manage folders to exclude(hide)
-- Automatic scanning of media files
-- Browse/ Sort/ Search albums and artists
-- Change between Dark and Light Modes
-- Easily search songs by keywords
-- Lock screen controls and play in the notification bar
-- Headset controls
-- Sleep timer
+Music Player Lite plays the music files stored on your device. It doesn't stream or download music.
