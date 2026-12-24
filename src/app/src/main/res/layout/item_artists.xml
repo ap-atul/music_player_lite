@@ -6,13 +6,17 @@
     android:background="?selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
-    android:padding="10dp">
+    android:minHeight="64dp"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="10dp">
 
     <TextView
         android:id="@+id/artist_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/nunito_sans"
+        android:ellipsize="end"
+        android:fontFamily="@font/nunito_sans_semibold"
         android:maxLines="1"
         android:textColor="@color/colorTextHigh"
         android:textSize="@dimen/text_big" />
@@ -22,9 +26,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/artist_name"
+        android:layout_marginTop="2dp"
         android:fontFamily="@font/nunito_sans"
         android:maxLines="1"
-        android:textColor="@color/colorTextMed"
+        android:textColor="@color/colorTextLow"
         android:textSize="@dimen/text_big_med" />
 
 </RelativeLayout>

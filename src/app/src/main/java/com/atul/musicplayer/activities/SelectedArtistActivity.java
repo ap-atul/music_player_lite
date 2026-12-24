@@ -22,6 +22,7 @@ import com.atul.musicplayer.listener.MusicSelectListener;
 import com.atul.musicplayer.model.Album;
 import com.atul.musicplayer.model.Artist;
 import com.atul.musicplayer.model.Music;
+import com.atul.musicplayer.views.FastScroller;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
@@ -82,6 +83,7 @@ public class SelectedArtistActivity extends AppCompatActivity implements AlbumSe
         musicList.addAll(defAlbum.music);
         songsAdapter = new SongsAdapter(musicSelectListener, musicList);
         songsRecyclerView.setAdapter(songsAdapter);
+        FastScroller.attachTo(songsRecyclerView);
 
         albumsRecyclerView.setLayoutManager(
                 new LinearLayoutManager(this, RecyclerView.HORIZONTAL, false));

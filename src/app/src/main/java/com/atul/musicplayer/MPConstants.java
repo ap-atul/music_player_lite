@@ -37,12 +37,14 @@ public class MPConstants {
             R.drawable.ic_library_music,
             R.drawable.ic_settings,
     };
-    public static final String SETTINGS_THEME = "shared_pref_theme";
+    public static final String SETTINGS_THEME_0_17 = "shared_pref_theme";
+    public static final String SETTINGS_ACCENT = "shared_pref_accent";
     public static final String SETTINGS_ALBUM_REQUEST = "shared_pref_album_request";
     public static final String SETTINGS_AUTO_PLAY = "shared_pref_auto_play_music";
     public static final String SETTINGS_THEME_MODE = "shared_pref_theme_mode";
     public static final String SETTINGS_EXCLUDED_FOLDER = "shared_pref_excluded_folders";
     public static final String EXCLUDED_FOLDER_SEPARATOR = ":::";
+    // the position is stored in the preferences, so only add colors at the end
     public static final List<Integer> ACCENT_LIST = Arrays.asList(
             R.color.red,
             R.color.pink,
@@ -83,6 +85,17 @@ public class MPConstants {
             R.color.brown_300,
             R.color.grey_300,
             R.color.blue_grey_300
+    );
+    // Up to version 0.17 the resource id was stored, which changes with every library update.
+    // These are the ids of 0.17, in the order of ACCENT_LIST.
+    public static final List<Integer> ACCENT_IDS_0_17 = Arrays.asList(
+            0x7f06031d, 0x7f060311, 0x7f06031b, 0x7f06003f, 0x7f060076, 0x7f060023,
+            0x7f060078, 0x7f06003b, 0x7f06032d, 0x7f06006f, 0x7f06007a, 0x7f06007c,
+            0x7f060334, 0x7f06001b, 0x7f06030f, 0x7f06003d, 0x7f06002d, 0x7f060071,
+            0x7f060025, 0x7f06031e, 0x7f060312, 0x7f06031c, 0x7f060040, 0x7f060077,
+            0x7f060024, 0x7f060079, 0x7f06003c, 0x7f06032e, 0x7f060070, 0x7f06007b,
+            0x7f06007d, 0x7f060335, 0x7f06001c, 0x7f060310, 0x7f06003e, 0x7f06002e,
+            0x7f060072, 0x7f060026
     );
     public static final List<Integer> MINUTES_LIST = Arrays.asList(
             5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100

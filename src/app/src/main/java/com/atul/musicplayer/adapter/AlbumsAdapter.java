@@ -1,6 +1,5 @@
 package com.atul.musicplayer.adapter;
 
-import android.annotation.SuppressLint;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,7 +15,6 @@ import com.atul.musicplayer.model.Album;
 import com.bumptech.glide.Glide;
 
 import java.util.List;
-import java.util.Locale;
 
 public class AlbumsAdapter extends RecyclerView.Adapter<AlbumsAdapter.MyViewHolder> {
 
@@ -35,14 +33,10 @@ public class AlbumsAdapter extends RecyclerView.Adapter<AlbumsAdapter.MyViewHold
         return new MyViewHolder(view);
     }
 
-    @SuppressLint("DefaultLocale")
     @Override
     public void onBindViewHolder(@NonNull MyViewHolder holder, int position) {
         holder.albumName.setText(albumList.get(position).title);
-        holder.albumDetails.setText(String.format(Locale.getDefault(), "%s • %s • %d songs",
-                albumList.get(position).music.get(0).artist,
-                albumList.get(position).year,
-                albumList.get(position).music.size()));
+        holder.albumDetails.setText(albumList.get(position).getDetails());
 
         Glide.with(holder.albumArt.getContext())
                 .load(albumList.get(position).music.get(0).albumArt)

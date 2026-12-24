@@ -20,6 +20,7 @@ import com.atul.musicplayer.helper.ListHelper;
 import com.atul.musicplayer.listener.MusicSelectListener;
 import com.atul.musicplayer.model.Music;
 import com.atul.musicplayer.viewmodel.MainViewModel;
+import com.atul.musicplayer.views.FastScroller;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
@@ -68,6 +69,7 @@ public class SongsFragment extends Fragment implements SearchView.OnQueryTextLis
         recyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
         songsAdapter = new SongsAdapter(listener, musicList);
         recyclerView.setAdapter(songsAdapter);
+        FastScroller.attachTo(recyclerView);
 
         shuffleControl.setOnClickListener(v -> listener.playQueue(musicList, true));
         viewModel.getSongsList().observe(getViewLifecycleOwner(), this::setUpUi);

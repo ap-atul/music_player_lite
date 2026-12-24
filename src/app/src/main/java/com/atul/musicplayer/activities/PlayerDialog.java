@@ -1,6 +1,7 @@
 package com.atul.musicplayer.activities;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -12,6 +13,7 @@ import androidx.annotation.NonNull;
 import com.atul.musicplayer.MPConstants;
 import com.atul.musicplayer.R;
 import com.atul.musicplayer.helper.MusicLibraryHelper;
+import com.atul.musicplayer.helper.ThemeHelper;
 import com.atul.musicplayer.listener.PlayerDialogListener;
 import com.atul.musicplayer.model.Music;
 import com.atul.musicplayer.player.PlayerListener;
@@ -19,6 +21,7 @@ import com.atul.musicplayer.player.PlayerManager;
 import com.atul.musicplayer.player.PlayerQueue;
 import com.bumptech.glide.Glide;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.Locale;
 
@@ -67,6 +70,10 @@ public class PlayerDialog extends BottomSheetDialog implements SeekBar.OnSeekBar
         songDetails = findViewById(R.id.audio_details);
         musicQueue = findViewById(R.id.music_queue);
         sleepTimer = findViewById(R.id.sleep_timer);
+
+        // the accent can be anything from yellow to deep purple
+        int accent = ThemeHelper.resolveColorAttr(context, androidx.appcompat.R.attr.colorPrimary);
+        playPauseControl.setColorFilter(MaterialColors.isColorLight(accent) ? Color.BLACK : Color.WHITE);
 
         setUpListeners();
     }

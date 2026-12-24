@@ -52,6 +52,8 @@
     <!--  text colors -->
     <color name="colorTextHigh">#212121</color>
     <color name="colorTextMed">#424242</color>
-    <color name="colorTextLow">#616161</color>
+    <color name="colorTextLow">#6B6B6B</color>
+
+    <color name="scrollbar">#40000000</color>
 
 </resources>

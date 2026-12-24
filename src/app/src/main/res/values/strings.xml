@@ -61,6 +61,8 @@
     <string name="permission_title">Access your music</string>
     <string name="permission_message">Allow access to the audio files on your device to play them</string>
     <string name="allow">Allow</string>
+    <string name="queue_title">QUEUE</string>
+    <string name="song_position">Song position</string>
     <string name="no_browser">No app found to open the link</string>
 
 

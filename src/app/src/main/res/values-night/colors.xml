@@ -31,6 +31,8 @@
     <!--  text colors -->
     <color name="colorTextHigh">#FAFAFA</color>
     <color name="colorTextMed">#EEEEEE</color>
-    <color name="colorTextLow">#E0E0E0</color>
+    <color name="colorTextLow">#B0B0B0</color>
+
+    <color name="scrollbar">#59FFFFFF</color>
 
 </resources>

@@ -20,6 +20,7 @@ import com.atul.musicplayer.helper.ListHelper;
 import com.atul.musicplayer.listener.ArtistSelectListener;
 import com.atul.musicplayer.model.Artist;
 import com.atul.musicplayer.viewmodel.MainViewModel;
+import com.atul.musicplayer.views.FastScroller;
 import com.google.android.material.appbar.MaterialToolbar;
 
 import java.util.ArrayList;
@@ -61,6 +62,7 @@ public class ArtistsFragment extends Fragment implements SearchView.OnQueryTextL
         recyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
         artistAdapter = new ArtistAdapter(this, artistList);
         recyclerView.setAdapter(artistAdapter);
+        FastScroller.attachTo(recyclerView);
 
         viewModel.getArtistList().observe(getViewLifecycleOwner(), artists -> {
             unchangedList = ListHelper.sortArtists(artists, getSortOrder());

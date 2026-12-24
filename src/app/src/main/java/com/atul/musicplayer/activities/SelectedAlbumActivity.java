@@ -19,6 +19,7 @@ import com.atul.musicplayer.helper.ThemeHelper;
 import com.atul.musicplayer.helper.WindowHelper;
 import com.atul.musicplayer.listener.MusicSelectListener;
 import com.atul.musicplayer.model.Album;
+import com.atul.musicplayer.views.FastScroller;
 import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
@@ -73,6 +74,7 @@ public class SelectedAlbumActivity extends AppCompatActivity {
         RecyclerView recyclerView = findViewById(R.id.songs_layout);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(new SongsAdapter(musicSelectListener, album.music));
+        FastScroller.attachTo(recyclerView);
 
         shuffleControl.setOnClickListener(v -> musicSelectListener.playQueue(album.music, true));
 
@@ -98,10 +100,7 @@ public class SelectedAlbumActivity extends AppCompatActivity {
 
     private void setAlbumDataToUi() {
         albumName.setText(album.title);
-        albumDetails.setText(String.format(Locale.getDefault(), "%s . %s . %d songs",
-                album.music.get(0).artist,
-                album.year,
-                album.music.size()));
+        albumDetails.setText(album.getDetails());
 
         Glide.with(this)
                 .load(album.music.get(0).albumArt)

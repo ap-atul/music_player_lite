@@ -20,6 +20,7 @@ import com.atul.musicplayer.helper.ListHelper;
 import com.atul.musicplayer.listener.AlbumSelectListener;
 import com.atul.musicplayer.model.Album;
 import com.atul.musicplayer.viewmodel.MainViewModel;
+import com.atul.musicplayer.views.FastScroller;
 import com.google.android.material.appbar.MaterialToolbar;
 
 import java.util.ArrayList;
@@ -57,10 +58,10 @@ public class AlbumsFragment extends Fragment implements AlbumSelectListener, Sea
         toolbar = view.findViewById(R.id.search_toolbar);
 
         RecyclerView recyclerView = view.findViewById(R.id.albums_layout);
-        recyclerView.setHasFixedSize(true);
         recyclerView.setLayoutManager(new GridLayoutManager(requireActivity(), 2));
         albumsAdapter = new AlbumsAdapter(albumList, this);
         recyclerView.setAdapter(albumsAdapter);
+        FastScroller.attachTo(recyclerView);
 
         viewModel.getAlbumList().observe(getViewLifecycleOwner(), this::setUpAlbumListView);
         viewModel.getSongsList().observe(getViewLifecycleOwner(), songs -> {
