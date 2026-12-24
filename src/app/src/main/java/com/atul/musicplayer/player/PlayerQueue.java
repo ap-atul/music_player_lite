@@ -67,11 +67,10 @@ public class PlayerQueue {
 
     public void addMusicListToQueue(List<Music> music) {
         if (currentQueue == null) {
-            currentQueue = new ArrayList<>(music);
+            setCurrentQueue(new ArrayList<>(music));
         } else {
             currentQueue.addAll(music);
         }
-        this.currentPosition = (shuffle) ? random.nextInt(currentQueue.size()) : 0;
     }
 
     public void next() {

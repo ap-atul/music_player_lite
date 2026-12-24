@@ -1,6 +1,5 @@
 package com.atul.musicplayer.fragments;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +11,8 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.atul.musicplayer.MPConstants;
+import com.atul.musicplayer.MPPreferences;
 import com.atul.musicplayer.R;
 import com.atul.musicplayer.activities.SelectedArtistActivity;
 import com.atul.musicplayer.adapter.ArtistAdapter;
@@ -61,11 +62,11 @@ public class ArtistsFragment extends Fragment implements SearchView.OnQueryTextL
         artistAdapter = new ArtistAdapter(this, artistList);
         recyclerView.setAdapter(artistAdapter);
 
-        viewModel.getArtistList().observe(requireActivity(), artists -> {
-            unchangedList = artists;
+        viewModel.getArtistList().observe(getViewLifecycleOwner(), artists -> {
+            unchangedList = ListHelper.sortArtists(artists, getSortOrder());
             updateAdapter(unchangedList);
         });
-        viewModel.getAlbumList().observe(requireActivity(), albums ->
+        viewModel.getAlbumList().observe(getViewLifecycleOwner(), albums ->
                 viewModel.parseArtistList(albums));
 
         setUpOptions();
@@ -81,22 +82,22 @@ public class ArtistsFragment extends Fragment implements SearchView.OnQueryTextL
                 setUpSearchView();
                 return true;
             } else if (id == R.id.menu_sort_asc) {
-                updateAdapter(ListHelper.sortArtistByName(artistList, false));
+                setSortOrder(MPConstants.SORT_A_Z);
                 return true;
             } else if (id == R.id.menu_sort_dec) {
-                updateAdapter(ListHelper.sortArtistByName(artistList, true));
+                setSortOrder(MPConstants.SORT_Z_A);
                 return true;
             } else if (id == R.id.menu_most_songs) {
-                updateAdapter(ListHelper.sortArtistBySongs(artistList, false));
+                setSortOrder(MPConstants.SORT_MOST_SONGS);
                 return true;
             } else if (id == R.id.menu_least_songs) {
-                updateAdapter(ListHelper.sortArtistBySongs(artistList, true));
+                setSortOrder(MPConstants.SORT_LEAST_SONGS);
                 return true;
             } else if (id == R.id.menu_most_albums) {
-                updateAdapter(ListHelper.sortArtistByAlbums(artistList, false));
+                setSortOrder(MPConstants.SORT_MOST_ALBUMS);
                 return true;
             } else if (id == R.id.menu_least_albums) {
-                updateAdapter(ListHelper.sortArtistByAlbums(artistList, true));
+                setSortOrder(MPConstants.SORT_LEAST_ALBUMS);
                 return true;
             }
 
@@ -106,6 +107,16 @@ public class ArtistsFragment extends Fragment implements SearchView.OnQueryTextL
             if (searchView == null || searchView.isIconified())
                 requireActivity().finish();
         });
+    }
+
+    private int getSortOrder() {
+        return MPPreferences.getSortOrder(requireContext(), MPConstants.SETTINGS_SORT_ARTISTS);
+    }
+
+    private void setSortOrder(int order) {
+        MPPreferences.storeSortOrder(requireContext(), MPConstants.SETTINGS_SORT_ARTISTS, order);
+        unchangedList = ListHelper.sortArtists(unchangedList, order);
+        updateAdapter(ListHelper.sortArtists(artistList, order));
     }
 
     private void setUpSearchView() {
@@ -132,8 +143,6 @@ public class ArtistsFragment extends Fragment implements SearchView.OnQueryTextL
 
     @Override
     public void selectedArtist(Artist artist) {
-        requireActivity().startActivity(new Intent(
-                getActivity(), SelectedArtistActivity.class
-        ).putExtra("artist", artist));
+        SelectedArtistActivity.start(requireActivity(), artist);
     }
 }

@@ -92,7 +92,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:contentDescription="@string/image"
+        android:contentDescription="@string/shuffle_button"
         android:textColor="@color/widgetsColor"
         app:backgroundTint="@color/windowBackground"
         app:icon="@drawable/ic_controls_shuffle"

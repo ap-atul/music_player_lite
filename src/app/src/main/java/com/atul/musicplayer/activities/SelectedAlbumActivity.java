@@ -1,5 +1,7 @@
 package com.atul.musicplayer.activities;
 
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -14,6 +16,7 @@ import com.atul.musicplayer.MPPreferences;
 import com.atul.musicplayer.R;
 import com.atul.musicplayer.adapter.SongsAdapter;
 import com.atul.musicplayer.helper.ThemeHelper;
+import com.atul.musicplayer.helper.WindowHelper;
 import com.atul.musicplayer.listener.MusicSelectListener;
 import com.atul.musicplayer.model.Album;
 import com.bumptech.glide.Glide;
@@ -24,6 +27,10 @@ import java.util.Locale;
 
 public class SelectedAlbumActivity extends AppCompatActivity {
 
+    // Not passed in the intent: a transaction is limited to about 1 MB, which a few thousand
+    // songs exceed.
+    private static Album selected;
+
     private final
     MusicSelectListener musicSelectListener = MPConstants.musicSelectListener;
 
@@ -33,14 +40,20 @@ public class SelectedAlbumActivity extends AppCompatActivity {
     private MaterialToolbar toolbar;
     private Album album;
 
+    public static void start(Context context, Album album) {
+        selected = album;
+        context.startActivity(new Intent(context, SelectedAlbumActivity.class));
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setTheme(ThemeHelper.getTheme(MPPreferences.getTheme(getApplicationContext())));
         AppCompatDelegate.setDefaultNightMode(MPPreferences.getThemeMode(getApplicationContext()));
         setContentView(R.layout.activity_selected_album);
+        WindowHelper.applySystemBarInsets(this);
 
-        album = getIntent().getParcelableExtra("album");
+        album = selected;
         if (musicSelectListener == null || album == null) {
             // The system restored this screen in a new process: there is no player to use until
             // the main activity is back.

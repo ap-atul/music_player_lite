@@ -12,6 +12,8 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.atul.musicplayer.MPConstants;
+import com.atul.musicplayer.MPPreferences;
 import com.atul.musicplayer.R;
 import com.atul.musicplayer.adapter.SongsAdapter;
 import com.atul.musicplayer.helper.ListHelper;
@@ -68,14 +70,14 @@ public class SongsFragment extends Fragment implements SearchView.OnQueryTextLis
         recyclerView.setAdapter(songsAdapter);
 
         shuffleControl.setOnClickListener(v -> listener.playQueue(musicList, true));
-        viewModel.getSongsList().observe(requireActivity(), this::setUpUi);
+        viewModel.getSongsList().observe(getViewLifecycleOwner(), this::setUpUi);
 
         setUpOptions();
         return view;
     }
 
     private void setUpUi(List<Music> songList) {
-        unChangedList = songList;
+        unChangedList = ListHelper.sortMusic(songList, getSortOrder());
         updateAdapter(unChangedList);
     }
 
@@ -88,16 +90,16 @@ public class SongsFragment extends Fragment implements SearchView.OnQueryTextLis
                 setUpSearchView();
                 return true;
             } else if (id == R.id.menu_sort_asc) {
-                updateAdapter(ListHelper.sortMusic(musicList, false));
+                setSortOrder(MPConstants.SORT_A_Z);
                 return true;
             } else if (id == R.id.menu_sort_dec) {
-                updateAdapter(ListHelper.sortMusic(musicList, true));
+                setSortOrder(MPConstants.SORT_Z_A);
                 return true;
             } else if (id == R.id.menu_newest_first) {
-                updateAdapter(ListHelper.sortMusicByDateAdded(musicList, false));
+                setSortOrder(MPConstants.SORT_NEWEST_FIRST);
                 return true;
             } else if (id == R.id.menu_oldest_first) {
-                updateAdapter(ListHelper.sortMusicByDateAdded(musicList, true));
+                setSortOrder(MPConstants.SORT_OLDEST_FIRST);
                 return true;
             }
 
@@ -107,6 +109,16 @@ public class SongsFragment extends Fragment implements SearchView.OnQueryTextLis
             if (searchView == null || searchView.isIconified())
                 requireActivity().finish();
         });
+    }
+
+    private int getSortOrder() {
+        return MPPreferences.getSortOrder(requireContext(), MPConstants.SETTINGS_SORT_SONGS);
+    }
+
+    private void setSortOrder(int order) {
+        MPPreferences.storeSortOrder(requireContext(), MPConstants.SETTINGS_SORT_SONGS, order);
+        unChangedList = ListHelper.sortMusic(unChangedList, order);
+        updateAdapter(ListHelper.sortMusic(musicList, order));
     }
 
     private void setUpSearchView() {

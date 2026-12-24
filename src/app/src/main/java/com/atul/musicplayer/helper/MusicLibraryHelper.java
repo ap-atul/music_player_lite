@@ -173,33 +173,15 @@ public class MusicLibraryHelper {
     }
 
     public static String formatDuration(long duration) {
-        long seconds = TimeUnit.MILLISECONDS.toSeconds(duration);
-        String second = String.valueOf(seconds);
-
-        if (second.length() == 1)
-            second = "0" + second;
-        else
-            second = second.substring(0, 2);
-
-        return String.format(Locale.getDefault(), "%02dm %ss",
+        return String.format(Locale.getDefault(), "%02dm %02ds",
                 TimeUnit.MILLISECONDS.toMinutes(duration),
-                second
-        );
+                TimeUnit.MILLISECONDS.toSeconds(duration) % 60);
     }
 
     public static String formatDurationTimeStyle(long duration) {
-        long seconds = TimeUnit.MILLISECONDS.toSeconds(duration);
-        String second = String.valueOf(seconds);
-
-        if (second.length() == 1)
-            second = "0" + second;
-        else
-            second = second.substring(0, 2);
-
-        return String.format(Locale.getDefault(), "%02d:%s",
+        return String.format(Locale.getDefault(), "%02d:%02d",
                 TimeUnit.MILLISECONDS.toMinutes(duration),
-                second
-        );
+                TimeUnit.MILLISECONDS.toSeconds(duration) % 60);
     }
 
     public static String formatDate(long dateAdded) {
@@ -217,6 +199,7 @@ public class MusicLibraryHelper {
         return null;
     }
 
+    // sample rate in Hz and bit rate in kbps, 0 when unknown
     public static int[] getBitSampleRates(Music music) {
         MediaExtractor extractor = new MediaExtractor();
         try {
@@ -224,22 +207,15 @@ public class MusicLibraryHelper {
 
             MediaFormat format = extractor.getTrackFormat(0);
             int sample = format.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-            int bitrate = format.getInteger(MediaFormat.KEY_BIT_RATE);
-            int rate = Math.abs(bitrate / 1000);
+            // not known for all formats, eg: flac
+            int bitrate = format.containsKey(MediaFormat.KEY_BIT_RATE) ? format.getInteger(MediaFormat.KEY_BIT_RATE) : 0;
 
-            return new int[]{
-                    sample,
-                    normalizeRate(rate)
-            };
+            return new int[]{sample, bitrate / 1000};
 
         } catch (Exception e) {
             return new int[]{0, 0};
         } finally {
             extractor.release();
         }
-    }
-
-    private static int normalizeRate(int rate) {
-        return (rate > 320) ? 320 : 120;
     }
 }

@@ -24,12 +24,12 @@ public class PlayerService extends Service {
 
         @Override
         public void onPlay() {
-            if (playerManager != null) playerManager.playPause();
+            if (playerManager != null) playerManager.resumeMediaPlayer();
         }
 
         @Override
         public void onPause() {
-            if (playerManager != null) playerManager.playPause();
+            if (playerManager != null) playerManager.pauseInForeground();
         }
 
         @Override
@@ -54,7 +54,7 @@ public class PlayerService extends Service {
 
         @Override
         public void onStop() {
-            if (playerManager != null) playerManager.playPause();
+            if (playerManager != null) playerManager.pauseMediaPlayer();
         }
 
         @Override
@@ -126,7 +126,15 @@ public class PlayerService extends Service {
         if (keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
             switch (keyEvent.getKeyCode()) {
                 case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                    playerManager.pauseInForeground();
+                    isSuccess = true;
+                    break;
+
                 case KeyEvent.KEYCODE_MEDIA_PLAY:
+                    playerManager.resumeMediaPlayer();
+                    isSuccess = true;
+                    break;
+
                 case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
                 case KeyEvent.KEYCODE_HEADSETHOOK:
                     playerManager.playPause();
@@ -187,11 +195,12 @@ public class PlayerService extends Service {
             wakeLock.setReferenceCounted(false);
         }
 
+        configureMediaSession();
+
         // Lives as long as the service: onBind isn't called again when re-binding, and the media
         // session can call back at any time.
         notificationManager = new PlayerNotificationManager(this);
         playerManager = new PlayerManager(this);
-        configureMediaSession();
         playerManager.registerActionsReceiver();
     }
 

@@ -47,6 +47,14 @@ public class MPPreferences {
         return getSharedPref(context).getBoolean(MPConstants.SETTINGS_AUTO_PLAY, true);
     }
 
+    public static void storeSortOrder(Context context, String key, int order) {
+        getEditor(context).putInt(key, order).apply();
+    }
+
+    public static int getSortOrder(Context context, String key) {
+        return getSharedPref(context).getInt(key, MPConstants.SORT_A_Z);
+    }
+
     public static void storeThemeMode(Context context, int theme) {
         getEditor(context).putInt(MPConstants.SETTINGS_THEME_MODE, theme).apply();
     }

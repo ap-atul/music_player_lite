@@ -86,7 +86,7 @@ public class ListHelper {
     public static List<Album> searchByAlbumName(List<Album> albumList, String query) {
         List<Album> filterList = new ArrayList<>();
         for (Album a : albumList) {
-            if (a.title.toLowerCase().contains(query) || a.artist.toLowerCase().equals(query)) {
+            if (a.title.toLowerCase().contains(query) || a.artist.toLowerCase().contains(query)) {
                 filterList.add(a);
             }
         }
@@ -123,6 +123,53 @@ public class ListHelper {
         return list;
     }
 
+    public static List<Music> sortMusic(List<Music> list, int order) {
+        switch (order) {
+            case MPConstants.SORT_Z_A:
+                return sortMusic(list, true);
+            case MPConstants.SORT_NEWEST_FIRST:
+                return sortMusicByDateAdded(list, false);
+            case MPConstants.SORT_OLDEST_FIRST:
+                return sortMusicByDateAdded(list, true);
+            default:
+                return sortMusic(list, false);
+        }
+    }
+
+    public static List<Album> sortAlbums(List<Album> list, int order) {
+        switch (order) {
+            case MPConstants.SORT_Z_A:
+                return sortAlbumByName(list, true);
+            case MPConstants.SORT_MOST_SONGS:
+                return sortAlbumBySongs(list, false);
+            case MPConstants.SORT_LEAST_SONGS:
+                return sortAlbumBySongs(list, true);
+            case MPConstants.SORT_LONGEST:
+                return sortAlbumByDuration(list, false);
+            case MPConstants.SORT_SHORTEST:
+                return sortAlbumByDuration(list, true);
+            default:
+                return sortAlbumByName(list, false);
+        }
+    }
+
+    public static List<Artist> sortArtists(List<Artist> list, int order) {
+        switch (order) {
+            case MPConstants.SORT_Z_A:
+                return sortArtistByName(list, true);
+            case MPConstants.SORT_MOST_SONGS:
+                return sortArtistBySongs(list, false);
+            case MPConstants.SORT_LEAST_SONGS:
+                return sortArtistBySongs(list, true);
+            case MPConstants.SORT_MOST_ALBUMS:
+                return sortArtistByAlbums(list, false);
+            case MPConstants.SORT_LEAST_ALBUMS:
+                return sortArtistByAlbums(list, true);
+            default:
+                return sortArtistByName(list, false);
+        }
+    }
+
     public static String ifNull(String val) {
         return val == null ? "" : val;
     }
@@ -137,7 +184,7 @@ public class ListHelper {
         @Override
         public int compare(Music m1, Music m2) {
             if (mode == MPConstants.SORT_MUSIC_BY_TITLE)
-                return m1.title.compareTo(m2.title);
+                return m1.title.compareToIgnoreCase(m2.title);
 
             else if (mode == MPConstants.SORT_MUSIC_BY_DATE_ADDED)
                 return Long.compare(m2.dateAdded, m1.dateAdded);
@@ -156,7 +203,7 @@ public class ListHelper {
         @Override
         public int compare(Artist a1, Artist a2) {
             if (mode == MPConstants.SORT_ARTIST_BY_NAME)
-                return a1.name.compareTo(a2.name);
+                return a1.name.compareToIgnoreCase(a2.name);
 
             else if (mode == MPConstants.SORT_ARTIST_BY_SONGS)
                 return Integer.compare(a2.songCount, a1.songCount);
@@ -178,7 +225,7 @@ public class ListHelper {
         @Override
         public int compare(Album a1, Album a2) {
             if (mode == MPConstants.SORT_ALBUM_BY_TITLE)
-                return a1.title.compareTo(a2.title);
+                return a1.title.compareToIgnoreCase(a2.title);
 
             else if (mode == MPConstants.SORT_ALBUM_BY_SONGS)
                 return Integer.compare(a2.music.size(), a1.music.size());

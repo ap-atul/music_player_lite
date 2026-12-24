@@ -40,7 +40,9 @@ public class PlayerNotificationManager {
 
     PlayerNotificationManager(@NonNull final PlayerService playerService) {
         this.playerService = playerService;
-        notificationStyle = new androidx.media.app.NotificationCompat.MediaStyle().setShowActionsInCompactView(0, 1, 2);
+        notificationStyle = new androidx.media.app.NotificationCompat.MediaStyle()
+                .setMediaSession(playerService.getMediaSessionCompat().getSessionToken())
+                .setShowActionsInCompactView(0, 1, 2);
         notificationManager = (NotificationManager) playerService.getSystemService(Context.NOTIFICATION_SERVICE);
     }
 
@@ -56,7 +58,7 @@ public class PlayerNotificationManager {
     }
 
     // the notification is updated on every state change, only decode the art once per song
-    private Bitmap getAlbumArt(Music song) {
+    Bitmap getAlbumArt(Music song) {
         if (!song.albumArt.equals(albumArtUri)) {
             albumArtUri = song.albumArt;
             albumArtBitmap = MusicLibraryHelper.getThumbnail(playerService.getApplicationContext(), albumArtUri);

@@ -2,11 +2,10 @@ package com.atul.musicplayer;
 
 import com.atul.musicplayer.listener.MusicSelectListener;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MPConstants {
     public static final String PACKAGE_NAME = "com.atul.musicplayerlite";
@@ -49,7 +48,6 @@ public class MPConstants {
             R.color.pink,
             R.color.purple,
             R.color.deep_purple,
-            R.color.red,
             R.color.indigo,
             R.color.blue,
             R.color.light_blue,
@@ -70,7 +68,6 @@ public class MPConstants {
             R.color.pink_300,
             R.color.purple_300,
             R.color.deep_purple_300,
-            R.color.red_300,
             R.color.indigo_300,
             R.color.blue_300,
             R.color.light_blue_300,
@@ -88,7 +85,7 @@ public class MPConstants {
             R.color.blue_grey_300
     );
     public static final List<Integer> MINUTES_LIST = Arrays.asList(
-            5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 65, 70, 75, 80, 85, 90, 95, 100
+            5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100
     );
     public static final int SORT_MUSIC_BY_TITLE = 0;
     public static final int SORT_MUSIC_BY_DATE_ADDED = 1;
@@ -98,6 +95,22 @@ public class MPConstants {
     public static final int SORT_ALBUM_BY_TITLE = 0;
     public static final int SORT_ALBUM_BY_DURATION = 1;
     public static final int SORT_ALBUM_BY_SONGS = 2;
+
+    // sort orders selected by the user, the values are stored in the preferences
+    public static final String SETTINGS_SORT_SONGS = "shared_pref_sort_songs";
+    public static final String SETTINGS_SORT_ALBUMS = "shared_pref_sort_albums";
+    public static final String SETTINGS_SORT_ARTISTS = "shared_pref_sort_artists";
+    public static final int SORT_A_Z = 0;
+    public static final int SORT_Z_A = 1;
+    public static final int SORT_NEWEST_FIRST = 2;
+    public static final int SORT_OLDEST_FIRST = 3;
+    public static final int SORT_MOST_SONGS = 4;
+    public static final int SORT_LEAST_SONGS = 5;
+    public static final int SORT_LONGEST = 6;
+    public static final int SORT_SHORTEST = 7;
+    public static final int SORT_MOST_ALBUMS = 8;
+    public static final int SORT_LEAST_ALBUMS = 9;
+
     public static final String PLAY_STORE_LINK = "https://play.google.com/store/apps/details?id=com.atul.musicplayer";
     public static MusicSelectListener musicSelectListener;
 

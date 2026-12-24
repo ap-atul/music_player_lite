@@ -31,7 +31,7 @@
         android:layout_alignParentEnd="true"
         android:layout_alignParentBottom="true"
         android:layout_margin="16dp"
-        android:contentDescription="@string/image"
+        android:contentDescription="@string/shuffle_button"
         android:textColor="@color/widgetsColor"
         app:backgroundTint="@color/windowBackground"
         app:icon="@drawable/ic_controls_shuffle"

@@ -1,10 +1,11 @@
 package com.atul.musicplayer;
 
-import android.app.Activity;
 import android.content.Context;
-import android.content.pm.PackageManager;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.CountDownTimer;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -26,6 +27,7 @@ import com.atul.musicplayer.dialogs.SleepTimerDisplayDialog;
 import com.atul.musicplayer.helper.MusicLibraryHelper;
 import com.atul.musicplayer.helper.PermissionHelper;
 import com.atul.musicplayer.helper.ThemeHelper;
+import com.atul.musicplayer.helper.WindowHelper;
 import com.atul.musicplayer.listener.MusicSelectListener;
 import com.atul.musicplayer.listener.PlayerDialogListener;
 import com.atul.musicplayer.listener.SleepTimerSetListener;
@@ -38,6 +40,7 @@ import com.bumptech.glide.Glide;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
@@ -49,7 +52,7 @@ public class MainActivity extends AppCompatActivity
         implements MusicSelectListener, PlayerListener, View.OnClickListener, SleepTimerSetListener, PlayerDialogListener {
 
     public static boolean isSleepTimerRunning;
-    public static MutableLiveData<Long> sleepTimerTick;
+    public static final MutableLiveData<Long> sleepTimerTick = new MutableLiveData<>();
     private static CountDownTimer sleepTimer;
     private RelativeLayout playerView;
     private ImageView albumArt;
@@ -65,6 +68,7 @@ public class MainActivity extends AppCompatActivity
     // selected before the player service was connected
     private List<Music> pendingQueue;
     private MainViewModel viewModel;
+    private Snackbar permissionSnackbar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,24 +76,10 @@ public class MainActivity extends AppCompatActivity
         setTheme(ThemeHelper.getTheme(MPPreferences.getTheme(MainActivity.this)));
         AppCompatDelegate.setDefaultNightMode(MPPreferences.getThemeMode(MainActivity.this));
         setContentView(R.layout.activity_main);
+        WindowHelper.applySystemBarInsets(this);
         MPConstants.musicSelectListener = this;
 
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
-
-        if (PermissionHelper.hasReadStoragePermission(MainActivity.this)) {
-            fetchMusicList();
-            setUpUiElements();
-        } else {
-            manageStoragePermission(MainActivity.this);
-        }
-
-        if (!PermissionHelper.hasNotificationPermission(MainActivity.this)) {
-            PermissionHelper.requestNotificationPermission(MainActivity.this);
-        }
-
-        if (!PermissionHelper.hasForegroundPlaybackPermission(MainActivity.this)) {
-            PermissionHelper.requestForegroundPlayback(MainActivity.this);
-        }
 
         albumState = MPPreferences.getAlbumRequest(this);
 
@@ -105,12 +95,37 @@ public class MainActivity extends AppCompatActivity
         play_pause.setOnClickListener(this);
         playerLayout.setOnClickListener(this);
         queue.setOnClickListener(this);
+
+        setUpLibrary();
+        if (savedInstanceState == null) {
+            managePermissions();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // the permission may have been granted in the system settings
+        setUpLibrary();
+    }
+
+    private void setUpLibrary() {
+        if (playerBuilder != null || !PermissionHelper.hasReadStoragePermission(this)) return;
+
+        if (permissionSnackbar != null) {
+            permissionSnackbar.dismiss();
+            permissionSnackbar = null;
+        }
+        fetchMusicList();
+        setUpUiElements();
     }
 
     private void setPlayerView() {
-        if (playerManager != null && playerManager.isPlaying()) {
-            playerView.setVisibility(View.VISIBLE);
+        if (playerManager != null && playerManager.isMediaPlayer()) {
             onMusicSet(playerManager.getCurrentMusic());
+            int duration = playerManager.getDuration();
+            if (duration > 0)
+                onPositionChanged((int) (playerManager.getCurrentPosition() * 100L / duration));
         }
     }
 
@@ -146,23 +161,39 @@ public class MainActivity extends AppCompatActivity
         }
     }
 
-    public void manageStoragePermission(Activity context) {
-        // required a dialog?
-        if (PermissionHelper.requirePermissionRationale(context)) {
-            new MaterialAlertDialogBuilder(context)
-                    .setTitle("Requesting permission")
-                    .setMessage("Enable storage permission for accessing the media files.")
-                    .setPositiveButton("Accept", (dialog, which) -> PermissionHelper.requestStoragePermission(context)).show();
+    private void managePermissions() {
+        if (!PermissionHelper.hasReadStoragePermission(this) && PermissionHelper.requirePermissionRationale(this)) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.permission_title)
+                    .setMessage(R.string.permission_message)
+                    .setPositiveButton(R.string.allow, (dialog, which) -> PermissionHelper.requestMissingPermissions(this))
+                    .setOnCancelListener(dialog -> showPermissionSnackbar())
+                    .show();
         } else {
-            PermissionHelper.requestStoragePermission(context);
+            PermissionHelper.requestMissingPermissions(this);
         }
+    }
+
+    private void showPermissionSnackbar() {
+        permissionSnackbar = Snackbar.make(findViewById(android.R.id.content), R.string.permission_message, Snackbar.LENGTH_INDEFINITE)
+                .setAction(R.string.allow, v -> {
+                    // without a rationale the system doesn't ask again
+                    if (PermissionHelper.requirePermissionRationale(this)) {
+                        PermissionHelper.requestMissingPermissions(this);
+                    } else {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", getPackageName(), null)));
+                    }
+                });
+        permissionSnackbar.show();
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            ThemeHelper.applySettings(this);
+        setUpLibrary();
+        if (!PermissionHelper.hasReadStoragePermission(this)) {
+            showPermissionSnackbar();
         }
     }
 
@@ -198,13 +229,14 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     public void addToQueue(List<Music> musicList) {
-        if (!musicList.isEmpty()) {
-            if (playerManager != null && playerManager.isPlaying())
-                playerManager.addMusicQueue(musicList);
-            else if (playerManager != null)
-                playerManager.setMusicList(musicList);
+        if (musicList.isEmpty()) return;
 
+        // also when paused: only start a new queue if there is none
+        if (playerManager != null && playerManager.isMediaPlayer()) {
+            playerManager.addMusicQueue(musicList);
             setPlayerView();
+        } else {
+            playQueue(musicList, false);
         }
     }
 
@@ -295,7 +327,6 @@ public class MainActivity extends AppCompatActivity
             sleepTimer = new CountDownTimer(minutes * 60 * 1000L, 1000) {
                 @Override
                 public void onTick(long l) {
-                    if (sleepTimerTick == null) sleepTimerTick = new MutableLiveData<>();
                     sleepTimerTick.postValue(l);
                 }
 

@@ -19,6 +19,8 @@ import com.google.android.material.textfield.TextInputLayout;
 
 public class SleepTimerDialog extends BottomSheetDialog implements MinuteSelectListener {
 
+    private static final int MAX_MINUTES = 24 * 60;
+
     private final TextInputEditText minutesEditText;
     private final TextInputLayout minutesLayout;
     private final SleepTimerSetListener sleepTimerSetListener;
@@ -67,7 +69,16 @@ public class SleepTimerDialog extends BottomSheetDialog implements MinuteSelectL
                 minutesLayout.setError("Please enter minutes for the timer");
                 return;
             }
-            int minutes = Integer.parseInt(minutesEditText.getText().toString());
+            int minutes;
+            try {
+                minutes = Integer.parseInt(minutesEditText.getText().toString());
+            } catch (NumberFormatException e) {
+                minutes = 0; // more digits than an int can have
+            }
+            if (minutes < 1 || minutes > MAX_MINUTES) {
+                minutesLayout.setError(context.getString(R.string.sleep_timer_range, MAX_MINUTES));
+                return;
+            }
             sleepTimerSetListener.setTimer(minutes);
             this.dismiss();
         });

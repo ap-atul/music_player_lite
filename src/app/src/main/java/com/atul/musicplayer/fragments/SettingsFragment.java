@@ -1,5 +1,6 @@
 package com.atul.musicplayer.fragments;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -117,10 +118,7 @@ public class SettingsFragment extends Fragment implements View.OnClickListener {
             int id = item.getItemId();
 
             if (id == R.id.github) {
-                startActivity(new Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse(MPConstants.GITHUB_REPO_URL)
-                ));
+                openLink(MPConstants.GITHUB_REPO_URL);
                 return true;
             }
 
@@ -214,10 +212,19 @@ public class SettingsFragment extends Fragment implements View.OnClickListener {
     }
 
     private void setAutoPlay() {
-        MPPreferences.storeAutoPlay(requireActivity().getApplicationContext(), (!autoPlayState));
+        autoPlayState = !autoPlayState;
+        MPPreferences.storeAutoPlay(requireActivity().getApplicationContext(), autoPlayState);
     }
 
     private void setUpRateReview() {
-        startActivity(new Intent(Intent.ACTION_VIEW).setData(Uri.parse(MPConstants.PLAY_STORE_LINK)));
+        openLink(MPConstants.PLAY_STORE_LINK);
+    }
+
+    private void openLink(String link) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(requireActivity(), R.string.no_browser, Toast.LENGTH_SHORT).show();
+        }
     }
 }

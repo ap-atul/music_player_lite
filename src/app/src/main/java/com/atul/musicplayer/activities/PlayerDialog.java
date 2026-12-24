@@ -51,7 +51,6 @@ public class PlayerDialog extends BottomSheetDialog implements SeekBar.OnSeekBar
 
         this.playerDialogListener = listener;
         this.playerManager = playerManager;
-        this.playerManager.attachListener(this);
         playerQueue = playerManager.getPlayerQueue();
 
         albumArt = findViewById(R.id.album_art);
@@ -69,26 +68,34 @@ public class PlayerDialog extends BottomSheetDialog implements SeekBar.OnSeekBar
         musicQueue = findViewById(R.id.music_queue);
         sleepTimer = findViewById(R.id.sleep_timer);
 
-        setUpUi();
         setUpListeners();
-
-        this.setOnCancelListener(dialogInterface -> detachListener());
-        this.setOnDismissListener(dialogInterface -> detachListener());
     }
 
-    private void detachListener() {
+    // the dialog is shown again after closing the queue or the sleep timer
+    @Override
+    protected void onStart() {
+        super.onStart();
+        playerManager.attachListener(this);
+        setUpUi();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
         playerManager.detachListener(this);
     }
 
     private void setUpAudioDetails() {
         Music music = playerManager.getCurrentMusic();
+        songDetails.setText("");
         MPConstants.IO_EXECUTOR.execute(() -> {
             int[] rates = MusicLibraryHelper.getBitSampleRates(music);
             songDetails.post(() -> {
-                if (music == playerManager.getCurrentMusic() && rates[0] > 0 && rates[1] > 0) {
-                    songDetails.setText(
-                            String.format(Locale.getDefault(),
-                                    "%s kHz • %s kbps", rates[0], rates[1]));
+                if (music == playerManager.getCurrentMusic() && rates[0] > 0) {
+                    String details = String.format(Locale.getDefault(), "%.1f kHz", rates[0] / 1000f);
+                    if (rates[1] > 0)
+                        details += String.format(Locale.getDefault(), " • %d kbps", rates[1]);
+                    songDetails.setText(details);
                 }
             });
         });
@@ -131,15 +138,16 @@ public class PlayerDialog extends BottomSheetDialog implements SeekBar.OnSeekBar
 
         totalDuration.setText(MusicLibraryHelper.formatDurationTimeStyle(playerManager.getDuration()));
 
-        if (playerManager.getCurrentPosition() < 100)
-            currentDuration.setText(MusicLibraryHelper
-                    .formatDurationTimeStyle(percentToPosition(playerManager.getCurrentPosition())));
+        int duration = playerManager.getDuration();
+        int position = playerManager.getCurrentPosition();
+        songProgress.setProgress(duration > 0 ? (int) (position * 100L / duration) : 0);
+        currentDuration.setText(MusicLibraryHelper.formatDurationTimeStyle(position));
 
         setUpAudioDetails();
     }
 
     private int percentToPosition(int percent) {
-        return (playerManager.getDuration() * percent) / 100;
+        return (int) ((long) playerManager.getDuration() * percent / 100);
     }
 
     @Override

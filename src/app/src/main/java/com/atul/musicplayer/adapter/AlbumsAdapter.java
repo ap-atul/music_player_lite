@@ -68,8 +68,11 @@ public class AlbumsAdapter extends RecyclerView.Adapter<AlbumsAdapter.MyViewHold
             albumDetails = itemView.findViewById(R.id.album_details);
             albumName = itemView.findViewById(R.id.album_name);
 
-            itemView.findViewById(R.id.album_art_layout).setOnClickListener(v ->
-                    listener.selectedAlbum(albumList.get(getAdapterPosition())));
+            itemView.findViewById(R.id.album_art_layout).setOnClickListener(v -> {
+                int position = getAdapterPosition();
+                if (position != RecyclerView.NO_POSITION)
+                    listener.selectedAlbum(albumList.get(position));
+            });
         }
     }
 }
