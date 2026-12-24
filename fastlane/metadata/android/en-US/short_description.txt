@@ -1,1 +1,1 @@
-An elegant and light weight music player
+An elegant and lightweight music player without any ads
