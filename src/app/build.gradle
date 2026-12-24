@@ -5,20 +5,24 @@ plugins {
 android {
     signingConfigs {
         debug {
-            storeFile file('/home/atul/StudioProjects/keys/music_player_lite.jks')
-            storePassword 'musicplayerlite'
-            keyAlias 'musicplayerlite'
-            keyPassword 'musicplayerlite'
+            // without this key, debug builds are signed with the default debug key
+            def keystore = file('/home/atul/StudioProjects/keys/music_player_lite.jks')
+            if (keystore.exists()) {
+                storeFile keystore
+                storePassword 'musicplayerlite'
+                keyAlias 'musicplayerlite'
+                keyPassword 'musicplayerlite'
+            }
         }
     }
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.atul.musicplayer"
         minSdkVersion 23
-        targetSdkVersion 35
-        versionCode 17
-        versionName "0.17"
+        targetSdkVersion 36
+        versionCode 18
+        versionName "0.18"
     }
 
     buildTypes {
@@ -27,6 +31,11 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+    dependenciesInfo {
+        // encrypted for Google, so F-Droid and IzzyOnDroid can't verify it. Still in the bundle,
+        // for Google Play.
+        includeInApk false
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
