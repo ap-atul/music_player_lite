@@ -3,18 +3,6 @@ plugins {
 }
 
 android {
-    signingConfigs {
-        debug {
-            // Set these in ~/.gradle/gradle.properties, never in this repository.
-            // Without them, debug builds are signed with the default debug key.
-            if (project.hasProperty('mplite.storeFile')) {
-                storeFile file(property('mplite.storeFile'))
-                storePassword property('mplite.storePassword')
-                keyAlias property('mplite.keyAlias')
-                keyPassword property('mplite.keyPassword')
-            }
-        }
-    }
     compileSdk 37
 
     defaultConfig {
