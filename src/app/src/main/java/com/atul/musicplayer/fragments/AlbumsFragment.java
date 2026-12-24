@@ -17,6 +17,7 @@ import com.atul.musicplayer.R;
 import com.atul.musicplayer.activities.SelectedAlbumActivity;
 import com.atul.musicplayer.adapter.AlbumsAdapter;
 import com.atul.musicplayer.helper.ListHelper;
+import com.atul.musicplayer.helper.SortMenuHelper;
 import com.atul.musicplayer.listener.AlbumSelectListener;
 import com.atul.musicplayer.model.Album;
 import com.atul.musicplayer.viewmodel.MainViewModel;
@@ -78,34 +79,19 @@ public class AlbumsFragment extends Fragment implements AlbumSelectListener, Sea
     }
 
     private void setUpOptions() {
+        SortMenuHelper.setSortOrder(toolbar.getMenu(), getSortOrder());
         toolbar.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-
-            if (id == R.id.search) {
+            if (item.getItemId() == R.id.search) {
                 searchView = (SearchView) item.getActionView();
                 setUpSearchView();
                 return true;
-            } else if (id == R.id.menu_sort_asc) {
-                setSortOrder(MPConstants.SORT_A_Z);
-                return true;
-            } else if (id == R.id.menu_sort_dec) {
-                setSortOrder(MPConstants.SORT_Z_A);
-                return true;
-            } else if (id == R.id.menu_most_songs) {
-                setSortOrder(MPConstants.SORT_MOST_SONGS);
-                return true;
-            } else if (id == R.id.menu_least_songs) {
-                setSortOrder(MPConstants.SORT_LEAST_SONGS);
-                return true;
-            } else if (id == R.id.menu_longest_dur) {
-                setSortOrder(MPConstants.SORT_LONGEST);
-                return true;
-            } else if (id == R.id.menu_shortest_dur) {
-                setSortOrder(MPConstants.SORT_SHORTEST);
-                return true;
             }
 
-            return false;
+            int order = SortMenuHelper.getSortOrder(item);
+            if (order == -1) return false;
+
+            setSortOrder(order);
+            return true;
         });
         toolbar.setNavigationOnClickListener(v -> {
             if (searchView == null || searchView.isIconified())
@@ -118,6 +104,7 @@ public class AlbumsFragment extends Fragment implements AlbumSelectListener, Sea
     }
 
     private void setSortOrder(int order) {
+        SortMenuHelper.setSortOrder(toolbar.getMenu(), order);
         MPPreferences.storeSortOrder(requireContext(), MPConstants.SETTINGS_SORT_ALBUMS, order);
         unchangedList = ListHelper.sortAlbums(unchangedList, order);
         updateAdapter(ListHelper.sortAlbums(albumList, order));

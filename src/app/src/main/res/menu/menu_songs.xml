@@ -10,35 +10,40 @@
         app:showAsAction="ifRoom|collapseActionView" />
 
     <item
-        android:icon="@drawable/ic_filter"
-        android:title="@string/filter"
+        android:id="@+id/menu_sort"
+        android:icon="@drawable/ic_sort_a_z"
+        android:title="@string/sort"
         app:showAsAction="ifRoom">
 
         <menu>
 
-            <item
-                android:id="@+id/menu_sort_asc"
-                android:orderInCategory="0"
-                android:title="@string/a_z"
-                app:showAsAction="never" />
+            <group android:checkableBehavior="single">
 
-            <item
-                android:id="@+id/menu_sort_dec"
-                android:orderInCategory="1"
-                android:title="@string/z_a"
-                app:showAsAction="never" />
+                <item
+                    android:id="@+id/menu_sort_asc"
+                    android:orderInCategory="0"
+                    android:title="@string/a_z"
+                    app:showAsAction="never" />
 
-            <item
-                android:id="@+id/menu_newest_first"
-                android:orderInCategory="1"
-                android:title="@string/newest_first"
-                app:showAsAction="never" />
+                <item
+                    android:id="@+id/menu_sort_dec"
+                    android:orderInCategory="1"
+                    android:title="@string/z_a"
+                    app:showAsAction="never" />
 
-            <item
-                android:id="@+id/menu_oldest_first"
-                android:orderInCategory="1"
-                android:title="@string/oldest_first"
-                app:showAsAction="never" />
+                <item
+                    android:id="@+id/menu_newest_first"
+                    android:orderInCategory="1"
+                    android:title="@string/newest_first"
+                    app:showAsAction="never" />
+
+                <item
+                    android:id="@+id/menu_oldest_first"
+                    android:orderInCategory="1"
+                    android:title="@string/oldest_first"
+                    app:showAsAction="never" />
+
+            </group>
 
         </menu>
 

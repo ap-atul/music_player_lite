@@ -17,6 +17,7 @@ import com.atul.musicplayer.MPPreferences;
 import com.atul.musicplayer.R;
 import com.atul.musicplayer.adapter.SongsAdapter;
 import com.atul.musicplayer.helper.ListHelper;
+import com.atul.musicplayer.helper.SortMenuHelper;
 import com.atul.musicplayer.listener.MusicSelectListener;
 import com.atul.musicplayer.model.Music;
 import com.atul.musicplayer.viewmodel.MainViewModel;
@@ -84,28 +85,19 @@ public class SongsFragment extends Fragment implements SearchView.OnQueryTextLis
     }
 
     private void setUpOptions() {
+        SortMenuHelper.setSortOrder(toolbar.getMenu(), getSortOrder());
         toolbar.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-
-            if (id == R.id.search) {
+            if (item.getItemId() == R.id.search) {
                 searchView = (SearchView) item.getActionView();
                 setUpSearchView();
                 return true;
-            } else if (id == R.id.menu_sort_asc) {
-                setSortOrder(MPConstants.SORT_A_Z);
-                return true;
-            } else if (id == R.id.menu_sort_dec) {
-                setSortOrder(MPConstants.SORT_Z_A);
-                return true;
-            } else if (id == R.id.menu_newest_first) {
-                setSortOrder(MPConstants.SORT_NEWEST_FIRST);
-                return true;
-            } else if (id == R.id.menu_oldest_first) {
-                setSortOrder(MPConstants.SORT_OLDEST_FIRST);
-                return true;
             }
 
-            return false;
+            int order = SortMenuHelper.getSortOrder(item);
+            if (order == -1) return false;
+
+            setSortOrder(order);
+            return true;
         });
         toolbar.setNavigationOnClickListener(v -> {
             if (searchView == null || searchView.isIconified())
@@ -118,6 +110,7 @@ public class SongsFragment extends Fragment implements SearchView.OnQueryTextLis
     }
 
     private void setSortOrder(int order) {
+        SortMenuHelper.setSortOrder(toolbar.getMenu(), order);
         MPPreferences.storeSortOrder(requireContext(), MPConstants.SETTINGS_SORT_SONGS, order);
         unChangedList = ListHelper.sortMusic(unChangedList, order);
         updateAdapter(ListHelper.sortMusic(musicList, order));

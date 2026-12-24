@@ -17,6 +17,7 @@ import com.atul.musicplayer.R;
 import com.atul.musicplayer.activities.SelectedArtistActivity;
 import com.atul.musicplayer.adapter.ArtistAdapter;
 import com.atul.musicplayer.helper.ListHelper;
+import com.atul.musicplayer.helper.SortMenuHelper;
 import com.atul.musicplayer.listener.ArtistSelectListener;
 import com.atul.musicplayer.model.Artist;
 import com.atul.musicplayer.viewmodel.MainViewModel;
@@ -76,34 +77,19 @@ public class ArtistsFragment extends Fragment implements SearchView.OnQueryTextL
     }
 
     private void setUpOptions() {
+        SortMenuHelper.setSortOrder(toolbar.getMenu(), getSortOrder());
         toolbar.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-
-            if (id == R.id.search) {
+            if (item.getItemId() == R.id.search) {
                 searchView = (SearchView) item.getActionView();
                 setUpSearchView();
                 return true;
-            } else if (id == R.id.menu_sort_asc) {
-                setSortOrder(MPConstants.SORT_A_Z);
-                return true;
-            } else if (id == R.id.menu_sort_dec) {
-                setSortOrder(MPConstants.SORT_Z_A);
-                return true;
-            } else if (id == R.id.menu_most_songs) {
-                setSortOrder(MPConstants.SORT_MOST_SONGS);
-                return true;
-            } else if (id == R.id.menu_least_songs) {
-                setSortOrder(MPConstants.SORT_LEAST_SONGS);
-                return true;
-            } else if (id == R.id.menu_most_albums) {
-                setSortOrder(MPConstants.SORT_MOST_ALBUMS);
-                return true;
-            } else if (id == R.id.menu_least_albums) {
-                setSortOrder(MPConstants.SORT_LEAST_ALBUMS);
-                return true;
             }
 
-            return false;
+            int order = SortMenuHelper.getSortOrder(item);
+            if (order == -1) return false;
+
+            setSortOrder(order);
+            return true;
         });
         toolbar.setNavigationOnClickListener(v -> {
             if (searchView == null || searchView.isIconified())
@@ -116,6 +102,7 @@ public class ArtistsFragment extends Fragment implements SearchView.OnQueryTextL
     }
 
     private void setSortOrder(int order) {
+        SortMenuHelper.setSortOrder(toolbar.getMenu(), order);
         MPPreferences.storeSortOrder(requireContext(), MPConstants.SETTINGS_SORT_ARTISTS, order);
         unchangedList = ListHelper.sortArtists(unchangedList, order);
         updateAdapter(ListHelper.sortArtists(artistList, order));
