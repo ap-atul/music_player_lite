@@ -1,0 +1,82 @@
+name: Release
+
+# Publishes a release when a merge to main raises versionName in src/app/build.gradle.
+# Other merges are ignored, as their tag already exists.
+#
+# Needs these repository secrets:
+#   KEYSTORE_BASE64    output of: base64 -w0 music_player_lite.jks
+#   KEYSTORE_PASSWORD  password of the keystore
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # the only key accepted by F-Droid, and by phones that already have the app
+      CERTIFICATE: 99471dd8560c78f435ff9360ded16203ae3ba674c388c122b87bdbb919746f27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read the version
+        id: version
+        run: |
+          name=$(sed -nE 's/^ *versionName "([^"]+)".*/\1/p' src/app/build.gradle)
+          code=$(sed -nE 's/^ *versionCode ([0-9]+).*/\1/p' src/app/build.gradle)
+          [ -n "$name" ] && [ -n "$code" ] || { echo "::error::No version in src/app/build.gradle"; exit 1; }
+          tags=$(git ls-remote --tags origin "refs/tags/v$name")
+          if [ -n "$tags" ]; then
+            echo "::notice::v$name is already released, nothing to do"
+          else
+            echo "tag=v$name" >> "$GITHUB_OUTPUT"
+            echo "code=$code" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.version.outputs.tag
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build
+        if: steps.version.outputs.tag
+        working-directory: src
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Sign
+        if: steps.version.outputs.tag
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] || {
+            echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets, then run this again"; exit 1; }
+          keystore="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$keystore"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          # F-Droid puts this signature on its own build, so the rest of the file must stay as built
+          "$apksigner" sign --alignment-preserved --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD \
+            --out mplite.apk src/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$apksigner" verify --print-certs mplite.apk | tee certs.txt
+          grep -q "SHA-256 digest: $CERTIFICATE" certs.txt || {
+            echo "::error::Signed with the wrong key"; exit 1; }
+
+      - name: Tag and publish
+        if: steps.version.outputs.tag
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          notes="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
+          if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
+          gh release create "$TAG" mplite.apk --target "$GITHUB_SHA" --title "$TAG" "$@"
