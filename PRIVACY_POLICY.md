@@ -35,7 +35,7 @@ This permission can be revoked when it is not needed.
 
 Other capabilities of the software are
 
-- Ability to add notitifications for playing music.
+- Ability to add notifications for playing music.
 - Ability to run the music in the background.
 
 <HR>
@@ -65,7 +65,7 @@ Music Player Lite **DOES NOT** contain any hazardous, violent, or any other cont
 ## Links To Other Sites
 
 Music Player Lite does not contain links to any other services other than that of to this 
-Githun repository.
+Github repository.
 All functionalities of the software are run independently and solely on the device.
 
 <HR>

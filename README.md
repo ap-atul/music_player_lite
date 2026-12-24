@@ -34,10 +34,6 @@
 - Headset controls
 - Sleep timer
 
-### Todo
-
-- [x] Support Android 13+ (API 33), now targeting API 35
-
 ### References
 
 Highly motivated by [Music Player GO](https://github.com/enricocid/Music-Player-GO)

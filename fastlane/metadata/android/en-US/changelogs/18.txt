@@ -1,0 +1,10 @@
+- Fixed the crashes reported on Google Play
+- Refreshed design, still small and simple
+- Fast scrollbar for long lists
+- Player in the system media controls, with seek bar
+- Sort order is remembered
+- Library loads right after allowing access
+- Correct song lengths and audio details
+- Songs that can't be played are skipped
+- Sleep timer and queue fixes
+- Support for Android 16

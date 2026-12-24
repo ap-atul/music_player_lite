@@ -15,6 +15,4 @@ Features
 - Easily search songs by keywords
 - Lock screen controls and play in the notification bar
 - Headset controls
-- Listen to music
 - Sleep timer
-
