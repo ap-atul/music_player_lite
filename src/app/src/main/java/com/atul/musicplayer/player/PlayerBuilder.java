@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.IBinder;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -13,6 +14,7 @@ public class PlayerBuilder {
     private final PlayerListener playerListener;
     private PlayerService playerService;
     private PlayerManager playerManager;
+    private boolean bound;
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
         public void onServiceConnected(@NonNull final ComponentName componentName, @NonNull final IBinder iBinder) {
@@ -42,14 +44,25 @@ public class PlayerBuilder {
     }
 
     public void bindService() {
-        context.bindService(new Intent(context, PlayerService.class), serviceConnection, Context.BIND_AUTO_CREATE);
-        context.startService(new Intent(context, PlayerService.class));
+        Intent intent = new Intent(context, PlayerService.class);
+        bound = context.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE);
+        try {
+            context.startService(intent);
+        } catch (IllegalStateException e) {
+            // Not allowed when the activity is created in the background. The service is still
+            // bound, and it starts itself when the playback starts.
+            Log.w("PlayerBuilder", "Could not start the player service", e);
+        }
     }
 
     public void unBindService() {
         if (playerManager != null) {
+            playerManager.detachListener(playerListener);
             playerManager.detachService();
+        }
+        if (bound) {
             context.unbindService(serviceConnection);
+            bound = false;
         }
     }
 }

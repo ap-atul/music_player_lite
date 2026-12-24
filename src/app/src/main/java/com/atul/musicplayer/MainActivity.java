@@ -1,10 +1,10 @@
 package com.atul.musicplayer;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.CountDownTimer;
-import android.os.Handler;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -40,6 +40,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.tabs.TabLayout;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -61,6 +62,8 @@ public class MainActivity extends AppCompatActivity
     private PlayerBuilder playerBuilder;
     private PlayerManager playerManager;
     private boolean albumState;
+    // selected before the player service was connected
+    private List<Music> pendingQueue;
     private MainViewModel viewModel;
 
     @Override
@@ -112,17 +115,21 @@ public class MainActivity extends AppCompatActivity
     }
 
     private void fetchMusicList() {
-        new Handler().post(() -> {
-            List<Music> musicList = MusicLibraryHelper.fetchMusicLibrary(MainActivity.this);
-            viewModel.setSongsList(musicList);
-            viewModel.parseFolderList(musicList);
+        Context appContext = getApplicationContext();
+        MPConstants.IO_EXECUTOR.execute(() -> {
+            List<Music> musicList = MusicLibraryHelper.fetchMusicLibrary(appContext);
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                viewModel.setSongsList(musicList);
+                viewModel.parseFolderList(musicList);
+            });
         });
     }
 
     public void setUpUiElements() {
         playerBuilder = new PlayerBuilder(MainActivity.this, this);
         MainPagerAdapter sectionsPagerAdapter = new MainPagerAdapter(
-                getSupportFragmentManager(), this);
+                getSupportFragmentManager());
 
         ViewPager viewPager = findViewById(R.id.view_pager);
         viewPager.setAdapter(sectionsPagerAdapter);
@@ -174,12 +181,17 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     public void playQueue(List<Music> musicList, boolean shuffle) {
+        if (musicList.isEmpty()) return;
+
+        List<Music> queue = new ArrayList<>(musicList);
         if (shuffle) {
-            Collections.shuffle(musicList);
+            Collections.shuffle(queue);
         }
 
-        if (!musicList.isEmpty()) {
-            playerManager.setMusicList(musicList);
+        if (playerManager == null) {
+            pendingQueue = queue;
+        } else {
+            playerManager.setMusicList(queue);
             setPlayerView();
         }
     }
@@ -204,6 +216,10 @@ public class MainActivity extends AppCompatActivity
     @Override
     public void onPrepared() {
         playerManager = playerBuilder.getPlayerManager();
+        if (pendingQueue != null) {
+            playerManager.setMusicList(pendingQueue);
+            pendingQueue = null;
+        }
         setPlayerView();
     }
 
@@ -222,6 +238,8 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     public void onMusicSet(Music music) {
+        if (music == null) return;
+
         songName.setText(music.title);
         songDetails.setText(
                 String.format(Locale.getDefault(), "%s • %s",
@@ -251,6 +269,8 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     public void onClick(View v) {
+        if (playerManager == null || playerManager.getCurrentMusic() == null) return;
+
         int id = v.getId();
 
         if (id == R.id.control_play_pause)
@@ -282,7 +302,7 @@ public class MainActivity extends AppCompatActivity
                 @Override
                 public void onFinish() {
                     isSleepTimerRunning = false;
-                    playerManager.pauseMediaPlayer();
+                    if (playerManager != null) playerManager.pauseMediaPlayer();
                 }
             }.start();
         }

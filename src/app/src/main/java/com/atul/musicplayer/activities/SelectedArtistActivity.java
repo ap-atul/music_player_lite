@@ -44,6 +44,12 @@ public class SelectedArtistActivity extends AppCompatActivity implements AlbumSe
         setContentView(R.layout.activity_selected_artist);
 
         Artist artist = getIntent().getParcelableExtra("artist");
+        if (musicSelectListener == null || artist == null) {
+            // The system restored this screen in a new process: there is no player to use until
+            // the main activity is back.
+            finish();
+            return;
+        }
 
         RecyclerView songsRecyclerView = findViewById(R.id.songs_layout);
         RecyclerView albumsRecyclerView = findViewById(R.id.albums_layout);

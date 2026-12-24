@@ -9,6 +9,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
+import com.atul.musicplayer.MPConstants;
 import com.atul.musicplayer.R;
 import com.atul.musicplayer.helper.MusicLibraryHelper;
 import com.atul.musicplayer.listener.PlayerDialogListener;
@@ -80,12 +81,17 @@ public class PlayerDialog extends BottomSheetDialog implements SeekBar.OnSeekBar
     }
 
     private void setUpAudioDetails() {
-        int[] rates = MusicLibraryHelper.getBitSampleRates(playerManager.getCurrentMusic());
-        if (rates[0] > 0 && rates[1] > 0) {
-            songDetails.setText(
-                    String.format(Locale.getDefault(),
-                            "%s kHz • %s kbps", rates[0], rates[1]));
-        }
+        Music music = playerManager.getCurrentMusic();
+        MPConstants.IO_EXECUTOR.execute(() -> {
+            int[] rates = MusicLibraryHelper.getBitSampleRates(music);
+            songDetails.post(() -> {
+                if (music == playerManager.getCurrentMusic() && rates[0] > 0 && rates[1] > 0) {
+                    songDetails.setText(
+                            String.format(Locale.getDefault(),
+                                    "%s kHz • %s kbps", rates[0], rates[1]));
+                }
+            });
+        });
     }
 
     private void setUpListeners() {
@@ -103,6 +109,7 @@ public class PlayerDialog extends BottomSheetDialog implements SeekBar.OnSeekBar
 
     private void setUpUi() {
         Music music = playerManager.getCurrentMusic();
+        if (music == null) return;
 
         songName.setText(music.title);
         songAlbum.setText(String.format(Locale.getDefault(), "%s • %s",

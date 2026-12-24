@@ -41,6 +41,12 @@ public class SelectedAlbumActivity extends AppCompatActivity {
         setContentView(R.layout.activity_selected_album);
 
         album = getIntent().getParcelableExtra("album");
+        if (musicSelectListener == null || album == null) {
+            // The system restored this screen in a new process: there is no player to use until
+            // the main activity is back.
+            finish();
+            return;
+        }
 
         ExtendedFloatingActionButton shuffleControl = findViewById(R.id.shuffle_button);
         albumArt = findViewById(R.id.album_art);

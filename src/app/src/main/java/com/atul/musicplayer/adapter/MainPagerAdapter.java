@@ -10,25 +10,21 @@ import com.atul.musicplayer.fragments.AlbumsFragment;
 import com.atul.musicplayer.fragments.ArtistsFragment;
 import com.atul.musicplayer.fragments.SettingsFragment;
 import com.atul.musicplayer.fragments.SongsFragment;
-import com.atul.musicplayer.listener.MusicSelectListener;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class MainPagerAdapter extends FragmentPagerAdapter {
 
-    private final MusicSelectListener selectListener;
     List<Fragment> fragments = new ArrayList<>();
 
-    public MainPagerAdapter(FragmentManager fm, MusicSelectListener selectListener) {
+    public MainPagerAdapter(FragmentManager fm) {
         super(fm, FragmentPagerAdapter.BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT);
-        this.selectListener = selectListener;
-
         setFragments();
     }
 
     public void setFragments() {
-        fragments.add(SongsFragment.newInstance(selectListener));
+        fragments.add(SongsFragment.newInstance());
         fragments.add(ArtistsFragment.newInstance());
         fragments.add(AlbumsFragment.newInstance());
         fragments.add(SettingsFragment.newInstance());

@@ -19,6 +19,7 @@ import android.graphics.Bitmap;
 import android.os.Build;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -34,6 +35,8 @@ public class PlayerNotificationManager {
     private final PlayerService playerService;
     private final androidx.media.app.NotificationCompat.MediaStyle notificationStyle;
     private NotificationCompat.Builder notificationBuilder;
+    private String albumArtUri;
+    private Bitmap albumArtBitmap;
 
     PlayerNotificationManager(@NonNull final PlayerService playerService) {
         this.playerService = playerService;
@@ -52,8 +55,19 @@ public class PlayerNotificationManager {
         return PendingIntent.getBroadcast(playerService, REQUEST_CODE, pauseIntent, PendingIntent.FLAG_IMMUTABLE);
     }
 
+    // the notification is updated on every state change, only decode the art once per song
+    private Bitmap getAlbumArt(Music song) {
+        if (!song.albumArt.equals(albumArtUri)) {
+            albumArtUri = song.albumArt;
+            albumArtBitmap = MusicLibraryHelper.getThumbnail(playerService.getApplicationContext(), albumArtUri);
+        }
+        return albumArtBitmap;
+    }
+
+    @Nullable
     public Notification createNotification() {
-        final Music song = playerService.getPlayerManager().getCurrentMusic();
+        final PlayerManager playerManager = playerService.getPlayerManager();
+        final Music song = playerManager != null ? playerManager.getCurrentMusic() : null;
         if (song == null) {
             return notificationBuilder != null ? notificationBuilder.build() : null;
         }
@@ -79,12 +93,12 @@ public class PlayerNotificationManager {
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
         }
 
-        boolean playing = playerService.getPlayerManager().isPlaying();
+        boolean playing = playerManager.isPlaying();
         PendingIntent deleteIntent = PendingIntent.getBroadcast(
                 playerService, REQUEST_CODE + 1,
                 new Intent(STOP_ACTION), PendingIntent.FLAG_IMMUTABLE);
 
-        Bitmap albumArt = MusicLibraryHelper.getThumbnail(playerService.getApplicationContext(), song.albumArt);
+        Bitmap albumArt = getAlbumArt(song);
 
         notificationBuilder
                 .setOngoing(playing)
@@ -110,7 +124,7 @@ public class PlayerNotificationManager {
             return;
 
         PlayerManager playerManager = playerService.getPlayerManager();
-        Music song = playerManager.getCurrentMusic();
+        Music song = playerManager != null ? playerManager.getCurrentMusic() : null;
         if (song == null) return;
 
         boolean playing = playerManager.isPlaying();
@@ -118,8 +132,7 @@ public class PlayerNotificationManager {
                 playerService, REQUEST_CODE + 1,
                 new Intent(STOP_ACTION), PendingIntent.FLAG_IMMUTABLE);
 
-        Bitmap albumArt = MusicLibraryHelper.getThumbnail(playerService.getApplicationContext(),
-                song.albumArt);
+        Bitmap albumArt = getAlbumArt(song);
 
         notificationBuilder.clearActions();
         notificationBuilder

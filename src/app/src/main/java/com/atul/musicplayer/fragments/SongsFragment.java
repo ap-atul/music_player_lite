@@ -26,7 +26,7 @@ import java.util.List;
 
 public class SongsFragment extends Fragment implements SearchView.OnQueryTextListener {
 
-    private static MusicSelectListener listener;
+    private MusicSelectListener listener;
     private final List<Music> musicList = new ArrayList<>();
     private MainViewModel viewModel;
     private SongsAdapter songsAdapter;
@@ -40,14 +40,15 @@ public class SongsFragment extends Fragment implements SearchView.OnQueryTextLis
         // Unused
     }
 
-    public static SongsFragment newInstance(MusicSelectListener selectListener) {
-        SongsFragment.listener = selectListener;
+    public static SongsFragment newInstance() {
         return new SongsFragment();
     }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // not passed by the adapter, as the system recreates the fragment on its own
+        listener = (MusicSelectListener) requireActivity();
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
     }
 
@@ -75,9 +76,7 @@ public class SongsFragment extends Fragment implements SearchView.OnQueryTextLis
 
     private void setUpUi(List<Music> songList) {
         unChangedList = songList;
-        musicList.clear();
-        musicList.addAll(unChangedList);
-        shuffleControl.setText(String.valueOf(songList.size()));
+        updateAdapter(unChangedList);
     }
 
     private void setUpOptions() {

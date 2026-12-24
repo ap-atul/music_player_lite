@@ -9,6 +9,7 @@ import android.os.Binder;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.support.v4.media.session.MediaSessionCompat;
+import android.util.Log;
 import android.view.KeyEvent;
 
 import com.atul.musicplayer.MPConstants;
@@ -23,22 +24,22 @@ public class PlayerService extends Service {
 
         @Override
         public void onPlay() {
-            playerManager.playPause();
+            if (playerManager != null) playerManager.playPause();
         }
 
         @Override
         public void onPause() {
-            playerManager.playPause();
+            if (playerManager != null) playerManager.playPause();
         }
 
         @Override
         public void onSkipToNext() {
-            playerManager.playNext();
+            if (playerManager != null) playerManager.playNext();
         }
 
         @Override
         public void onSkipToPrevious() {
-            playerManager.playPrev();
+            if (playerManager != null) playerManager.playPrev();
         }
 
         @Override
@@ -48,17 +49,17 @@ public class PlayerService extends Service {
 
         @Override
         public void onRewind() {
-            playerManager.seekTo(0);
+            if (playerManager != null) playerManager.seekTo(0);
         }
 
         @Override
         public void onStop() {
-            playerManager.playPause();
+            if (playerManager != null) playerManager.playPause();
         }
 
         @Override
         public void onSeekTo(long pos) {
-            playerManager.seekTo((int) pos);
+            if (playerManager != null) playerManager.seekTo((int) pos);
         }
 
         @Override
@@ -113,7 +114,7 @@ public class PlayerService extends Service {
 
     private boolean handleMediaButtonEvent(Intent mediaButtonEvent) {
         boolean isSuccess = false;
-        if (mediaButtonEvent == null) {
+        if (mediaButtonEvent == null || playerManager == null) {
             return false;
         }
 
@@ -167,7 +168,6 @@ public class PlayerService extends Service {
             } else {
                 // Nothing playing — clean up so no orphaned notification lingers.
                 playerManager.release();
-                playerManager = null;
             }
         }
         super.onTaskRemoved(rootIntent);
@@ -175,12 +175,6 @@ public class PlayerService extends Service {
 
     @Override
     public IBinder onBind(Intent intent) {
-        if (playerManager == null) {
-            playerManager = new PlayerManager(this);
-            notificationManager = new PlayerNotificationManager(this);
-            playerManager.registerActionsReceiver();
-        }
-
         return iBinder;
     }
 
@@ -193,14 +187,30 @@ public class PlayerService extends Service {
             wakeLock.setReferenceCounted(false);
         }
 
+        // Lives as long as the service: onBind isn't called again when re-binding, and the media
+        // session can call back at any time.
+        notificationManager = new PlayerNotificationManager(this);
+        playerManager = new PlayerManager(this);
         configureMediaSession();
+        playerManager.registerActionsReceiver();
+    }
+
+    /**
+     * Keeps the service alive after the activity unbinds.
+     */
+    void ensureStarted() {
+        try {
+            startService(new Intent(this, PlayerService.class));
+        } catch (IllegalStateException e) {
+            // not allowed from the background
+            Log.w(MPConstants.MEDIA_SESSION_TAG, "Could not start the player service", e);
+        }
     }
 
     @Override
     public void onDestroy() {
         if (playerManager != null) {
-            playerManager.unregisterActionsReceiver();
-            playerManager.release();
+            playerManager.destroy();
         }
         if (mediaSessionCompat != null) {
             mediaSessionCompat.setActive(false);

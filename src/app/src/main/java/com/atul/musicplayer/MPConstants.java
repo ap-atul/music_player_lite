@@ -2,6 +2,9 @@ package com.atul.musicplayer;
 
 import com.atul.musicplayer.listener.MusicSelectListener;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -97,4 +100,7 @@ public class MPConstants {
     public static final int SORT_ALBUM_BY_SONGS = 2;
     public static final String PLAY_STORE_LINK = "https://play.google.com/store/apps/details?id=com.atul.musicplayer";
     public static MusicSelectListener musicSelectListener;
+
+    // for reading media files, which is too slow for the main thread
+    public static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor();
 }
