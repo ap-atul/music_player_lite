@@ -3,6 +3,7 @@ package com.atul.musicplayer.helper;
 import android.content.ContentUris;
 import android.content.Context;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteException;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -11,6 +12,7 @@ import android.media.MediaFormat;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
+import android.util.Log;
 
 import com.atul.musicplayer.MPConstants;
 import com.atul.musicplayer.R;
@@ -27,6 +29,8 @@ import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 public class MusicLibraryHelper {
+
+    private static final int THUMBNAIL_SIZE = 512;
 
     public static List<Music> fetchMusicLibrary(Context context) {
         String collection;
@@ -55,28 +59,39 @@ public class MusicLibraryHelper {
         String selection = MediaStore.Audio.Media.IS_MUSIC + " = 1";
         String sortOrder = MediaStore.Audio.Media.DEFAULT_SORT_ORDER;
 
-        Cursor musicCursor = context.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, selection, null, sortOrder);
+        // the cursor is null when the media provider isn't available, and some devices reject or
+        // leave out columns
+        try (Cursor musicCursor = context.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, selection, null, sortOrder)) {
+            if (musicCursor != null)
+                readMusic(context, musicCursor, collection, musicList);
+        } catch (IllegalArgumentException | SecurityException | SQLiteException e) {
+            Log.e("MusicLibraryHelper", "Could not read the music library", e);
+        }
 
-        int artistInd = musicCursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST);
-        int yearInd = musicCursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR);
-        int trackInd = musicCursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK);
-        int titleInd = musicCursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE);
-        int displayNameInd = musicCursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME);
-        int durationInd = musicCursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION);
-        int albumIdInd = musicCursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID);
-        int albumInd = musicCursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM);
-        int relativePathInd = musicCursor.getColumnIndexOrThrow(collection);
+        return musicList;
+    }
+
+    private static void readMusic(Context context, Cursor musicCursor, String collection, List<Music> musicList) {
         int idInd = musicCursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID);
-        int dateModifiedInd = musicCursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED);
-        int contentUriInd = musicCursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA);
+        int artistInd = musicCursor.getColumnIndex(MediaStore.Audio.Media.ARTIST);
+        int yearInd = musicCursor.getColumnIndex(MediaStore.Audio.Media.YEAR);
+        int trackInd = musicCursor.getColumnIndex(MediaStore.Audio.Media.TRACK);
+        int titleInd = musicCursor.getColumnIndex(MediaStore.Audio.Media.TITLE);
+        int displayNameInd = musicCursor.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME);
+        int durationInd = musicCursor.getColumnIndex(MediaStore.Audio.Media.DURATION);
+        int albumIdInd = musicCursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ID);
+        int albumInd = musicCursor.getColumnIndex(MediaStore.Audio.Media.ALBUM);
+        int relativePathInd = musicCursor.getColumnIndex(collection);
+        int dateModifiedInd = musicCursor.getColumnIndex(MediaStore.Audio.Media.DATE_MODIFIED);
+        int contentUriInd = musicCursor.getColumnIndex(MediaStore.Audio.Media.DATA);
 
         while (musicCursor.moveToNext()) {
-            String artist = musicCursor.getString(artistInd);
-            String title = musicCursor.getString(titleInd);
-            String displayName = musicCursor.getString(displayNameInd);
-            String album = musicCursor.getString(albumInd);
-            String relativePath = musicCursor.getString(relativePathInd);
-            String absolutePath = musicCursor.getString(contentUriInd);
+            String artist = getString(musicCursor, artistInd);
+            String title = getString(musicCursor, titleInd);
+            String displayName = getString(musicCursor, displayNameInd);
+            String album = getString(musicCursor, albumInd);
+            String relativePath = getString(musicCursor, relativePathInd);
+            String absolutePath = getString(musicCursor, contentUriInd);
 
             if (VersioningHelper.isVersionQ())
                 relativePath += "/";
@@ -89,14 +104,14 @@ public class MusicLibraryHelper {
                 relativePath = "/";
             }
 
-            int year = musicCursor.getInt(yearInd);
-            int track = musicCursor.getInt(trackInd);
+            int year = (int) getLong(musicCursor, yearInd);
+            int track = (int) getLong(musicCursor, trackInd);
             int startFrom = 0;
-            int dateAdded = musicCursor.getInt(dateModifiedInd);
+            int dateAdded = (int) getLong(musicCursor, dateModifiedInd);
 
-            long id = musicCursor.getLong(idInd);
-            long duration = musicCursor.getLong(durationInd);
-            long albumId = musicCursor.getLong(albumIdInd);
+            long id = getLong(musicCursor, idInd);
+            long duration = getLong(musicCursor, durationInd);
+            long albumId = getLong(musicCursor, albumIdInd);
 
             // skip songs smaller than 20 secs
             if (duration < MPConstants.TWENTY_SECONDS_IN_MS) {
@@ -104,7 +119,7 @@ public class MusicLibraryHelper {
             }
 
             Uri albumArt = Uri.parse("");
-            if (!relativePath.contains(album)) {
+            if (album == null || !relativePath.contains(album)) {
                 albumArt = ContentUris.withAppendedId(Uri.parse(context.getResources().getString(R.string.album_art_dir)), albumId);
             }
 
@@ -114,24 +129,36 @@ public class MusicLibraryHelper {
                     id, duration, albumId, albumArt
             ));
         }
+    }
 
-        if (!musicCursor.isClosed())
-            musicCursor.close();
+    private static String getString(Cursor cursor, int index) {
+        return index < 0 ? null : cursor.getString(index);
+    }
 
-        return musicList;
+    private static long getLong(Cursor cursor, int index) {
+        return index < 0 ? 0 : cursor.getLong(index);
     }
 
     public static Bitmap getThumbnail(Context context, String uri) {
-        try {
-            ParcelFileDescriptor fileDescriptor = context.getContentResolver().openFileDescriptor(Uri.parse(uri), "r");
-            if (uri == null)
+        if (uri == null || uri.isEmpty())
+            return null;
+
+        try (ParcelFileDescriptor fileDescriptor = context.getContentResolver().openFileDescriptor(Uri.parse(uri), "r")) {
+            if (fileDescriptor == null)
                 return null;
 
-            Bitmap bitmap = BitmapFactory.decodeFileDescriptor(fileDescriptor.getFileDescriptor());
-            fileDescriptor.close();
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            BitmapFactory.decodeFileDescriptor(fileDescriptor.getFileDescriptor(), null, options);
 
-            return bitmap;
-        } catch (IOException e) {
+            options.inSampleSize = 1;
+            while (Math.max(options.outWidth, options.outHeight) / (options.inSampleSize * 2) >= THUMBNAIL_SIZE)
+                options.inSampleSize *= 2;
+
+            options.inJustDecodeBounds = false;
+            return BitmapFactory.decodeFileDescriptor(fileDescriptor.getFileDescriptor(), null, options);
+        } catch (IOException | RuntimeException e) {
+            // the media provider throws a SecurityException when the album art isn't accessible
             return null;
         }
     }
@@ -140,38 +167,21 @@ public class MusicLibraryHelper {
         if (bitmap == null) return Color.BLACK;
         Bitmap newBitmap = Bitmap.createScaledBitmap(bitmap, 1, 1, true);
         final int color = newBitmap.getPixel(0, 0);
-        newBitmap.recycle();
+        // createScaledBitmap returns the source itself when it already is 1x1
+        if (newBitmap != bitmap) newBitmap.recycle();
         return color;
     }
 
     public static String formatDuration(long duration) {
-        long seconds = TimeUnit.MILLISECONDS.toSeconds(duration);
-        String second = String.valueOf(seconds);
-
-        if (second.length() == 1)
-            second = "0" + second;
-        else
-            second = second.substring(0, 2);
-
-        return String.format(Locale.getDefault(), "%02dm %ss",
+        return String.format(Locale.getDefault(), "%02dm %02ds",
                 TimeUnit.MILLISECONDS.toMinutes(duration),
-                second
-        );
+                TimeUnit.MILLISECONDS.toSeconds(duration) % 60);
     }
 
     public static String formatDurationTimeStyle(long duration) {
-        long seconds = TimeUnit.MILLISECONDS.toSeconds(duration);
-        String second = String.valueOf(seconds);
-
-        if (second.length() == 1)
-            second = "0" + second;
-        else
-            second = second.substring(0, 2);
-
-        return String.format(Locale.getDefault(), "%02d:%s",
+        return String.format(Locale.getDefault(), "%02d:%02d",
                 TimeUnit.MILLISECONDS.toMinutes(duration),
-                second
-        );
+                TimeUnit.MILLISECONDS.toSeconds(duration) % 60);
     }
 
     public static String formatDate(long dateAdded) {
@@ -189,27 +199,23 @@ public class MusicLibraryHelper {
         return null;
     }
 
+    // sample rate in Hz and bit rate in kbps, 0 when unknown
     public static int[] getBitSampleRates(Music music) {
+        MediaExtractor extractor = new MediaExtractor();
         try {
-            MediaExtractor extractor = new MediaExtractor();
             extractor.setDataSource(music.absolutePath);
 
             MediaFormat format = extractor.getTrackFormat(0);
             int sample = format.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-            int bitrate = format.getInteger(MediaFormat.KEY_BIT_RATE);
-            int rate = Math.abs(bitrate / 1000);
+            // not known for all formats, eg: flac
+            int bitrate = format.containsKey(MediaFormat.KEY_BIT_RATE) ? format.getInteger(MediaFormat.KEY_BIT_RATE) : 0;
 
-            return new int[]{
-                    sample,
-                    normalizeRate(rate)
-            };
+            return new int[]{sample, bitrate / 1000};
 
         } catch (Exception e) {
             return new int[]{0, 0};
+        } finally {
+            extractor.release();
         }
-    }
-
-    private static int normalizeRate(int rate) {
-        return (rate > 320) ? 320 : 120;
     }
 }

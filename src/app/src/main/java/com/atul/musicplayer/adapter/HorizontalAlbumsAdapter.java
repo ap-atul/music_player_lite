@@ -59,8 +59,11 @@ public class HorizontalAlbumsAdapter extends RecyclerView.Adapter<HorizontalAlbu
             albumArt = itemView.findViewById(R.id.album_art);
             albumTitle = itemView.findViewById(R.id.album_title);
 
-            itemView.findViewById(R.id.album_art_layout).setOnClickListener(v ->
-                    listener.selectedAlbum(albumList.get(getAdapterPosition())));
+            itemView.findViewById(R.id.album_art_layout).setOnClickListener(v -> {
+                int position = getAdapterPosition();
+                if (position != RecyclerView.NO_POSITION)
+                    listener.selectedAlbum(albumList.get(position));
+            });
         }
     }
 }

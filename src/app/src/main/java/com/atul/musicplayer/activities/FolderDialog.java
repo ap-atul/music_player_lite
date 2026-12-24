@@ -78,11 +78,19 @@ public class FolderDialog extends BottomSheetDialog {
 
         @Override
         public void onBindViewHolder(@NonNull MyViewHolder holder, int position) {
-            if (exclusionList.contains(folderList.get(position).name)) {
-                holder.folderSelect.setChecked(true);
-            }
+            String name = folderList.get(position).name;
 
-            holder.folderSelect.setText(folderList.get(position).name);
+            // the row is reused for other folders, don't report that as a change by the user
+            holder.folderSelect.setOnCheckedChangeListener(null);
+            holder.folderSelect.setText(name);
+            holder.folderSelect.setChecked(exclusionList.contains(name));
+            holder.folderSelect.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (isChecked) {
+                    listener.add(name);
+                } else {
+                    listener.remove(name);
+                }
+            });
         }
 
         @Override
@@ -104,14 +112,6 @@ public class FolderDialog extends BottomSheetDialog {
                 super(itemView);
 
                 folderSelect = itemView.findViewById(R.id.control_select_folder);
-
-                folderSelect.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                    if (isChecked) {
-                        listener.add(folderList.get(getAdapterPosition()).name);
-                    } else {
-                        listener.remove(folderList.get(getAdapterPosition()).name);
-                    }
-                });
             }
         }
     }

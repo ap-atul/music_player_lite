@@ -258,7 +258,7 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
                     android:contentDescription="@string/image"
-                    android:src="@drawable/ic_library_music"
+                    android:src="@drawable/ic_folder_off"
                     app:tint="?colorPrimary" />
 
                 <LinearLayout

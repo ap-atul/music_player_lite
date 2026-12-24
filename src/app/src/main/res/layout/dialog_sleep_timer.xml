@@ -9,13 +9,16 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp">
+
+        <include layout="@layout/layout_sheet_handle" />
 
         <TextView
             android:id="@+id/info"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="10dp"
+            android:layout_marginVertical="8dp"
             android:fontFamily="@font/nunito_sans_semibold"
             android:letterSpacing="0.2"
             android:text="@string/sleep_time_help"
@@ -35,7 +38,6 @@
                 android:id="@+id/sleep_timer_minutes"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_margin="10dp"
                 android:inputType="number"
                 tools:ignore="TextContrastCheck" />
 

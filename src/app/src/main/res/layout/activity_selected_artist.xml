@@ -48,7 +48,7 @@
                 android:id="@+id/album_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
+                android:layout_marginStart="16dp"
                 android:layout_marginTop="10dp"
                 android:fontFamily="@font/nunito_sans_semibold"
                 android:maxLines="1"
@@ -60,7 +60,7 @@
                 android:id="@+id/album_song_count"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
+                android:layout_marginStart="16dp"
                 android:fontFamily="@font/nunito_sans_semibold"
                 android:textAllCaps="true"
                 android:textColor="@color/colorTextMed"
@@ -82,6 +82,8 @@
             android:id="@+id/songs_layout"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="88dp"
             android:layout_below="@id/divider" />
 
     </RelativeLayout>
@@ -92,7 +94,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:contentDescription="@string/image"
+        android:contentDescription="@string/shuffle_button"
         android:textColor="@color/widgetsColor"
         app:backgroundTint="@color/windowBackground"
         app:icon="@drawable/ic_controls_shuffle"

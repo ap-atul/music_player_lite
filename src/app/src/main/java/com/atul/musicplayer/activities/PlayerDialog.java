@@ -1,6 +1,7 @@
 package com.atul.musicplayer.activities;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -9,8 +10,10 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
+import com.atul.musicplayer.MPConstants;
 import com.atul.musicplayer.R;
 import com.atul.musicplayer.helper.MusicLibraryHelper;
+import com.atul.musicplayer.helper.ThemeHelper;
 import com.atul.musicplayer.listener.PlayerDialogListener;
 import com.atul.musicplayer.model.Music;
 import com.atul.musicplayer.player.PlayerListener;
@@ -18,6 +21,7 @@ import com.atul.musicplayer.player.PlayerManager;
 import com.atul.musicplayer.player.PlayerQueue;
 import com.bumptech.glide.Glide;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.Locale;
 
@@ -50,7 +54,6 @@ public class PlayerDialog extends BottomSheetDialog implements SeekBar.OnSeekBar
 
         this.playerDialogListener = listener;
         this.playerManager = playerManager;
-        this.playerManager.attachListener(this);
         playerQueue = playerManager.getPlayerQueue();
 
         albumArt = findViewById(R.id.album_art);
@@ -68,24 +71,41 @@ public class PlayerDialog extends BottomSheetDialog implements SeekBar.OnSeekBar
         musicQueue = findViewById(R.id.music_queue);
         sleepTimer = findViewById(R.id.sleep_timer);
 
-        setUpUi();
-        setUpListeners();
+        // the accent can be anything from yellow to deep purple
+        int accent = ThemeHelper.resolveColorAttr(context, androidx.appcompat.R.attr.colorPrimary);
+        playPauseControl.setColorFilter(MaterialColors.isColorLight(accent) ? Color.BLACK : Color.WHITE);
 
-        this.setOnCancelListener(dialogInterface -> detachListener());
-        this.setOnDismissListener(dialogInterface -> detachListener());
+        setUpListeners();
     }
 
-    private void detachListener() {
+    // the dialog is shown again after closing the queue or the sleep timer
+    @Override
+    protected void onStart() {
+        super.onStart();
+        playerManager.attachListener(this);
+        setUpUi();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
         playerManager.detachListener(this);
     }
 
     private void setUpAudioDetails() {
-        int[] rates = MusicLibraryHelper.getBitSampleRates(playerManager.getCurrentMusic());
-        if (rates[0] > 0 && rates[1] > 0) {
-            songDetails.setText(
-                    String.format(Locale.getDefault(),
-                            "%s kHz • %s kbps", rates[0], rates[1]));
-        }
+        Music music = playerManager.getCurrentMusic();
+        songDetails.setText("");
+        MPConstants.IO_EXECUTOR.execute(() -> {
+            int[] rates = MusicLibraryHelper.getBitSampleRates(music);
+            songDetails.post(() -> {
+                if (music == playerManager.getCurrentMusic() && rates[0] > 0) {
+                    String details = String.format(Locale.getDefault(), "%.1f kHz", rates[0] / 1000f);
+                    if (rates[1] > 0)
+                        details += String.format(Locale.getDefault(), " • %d kbps", rates[1]);
+                    songDetails.setText(details);
+                }
+            });
+        });
     }
 
     private void setUpListeners() {
@@ -103,6 +123,7 @@ public class PlayerDialog extends BottomSheetDialog implements SeekBar.OnSeekBar
 
     private void setUpUi() {
         Music music = playerManager.getCurrentMusic();
+        if (music == null) return;
 
         songName.setText(music.title);
         songAlbum.setText(String.format(Locale.getDefault(), "%s • %s",
@@ -124,15 +145,16 @@ public class PlayerDialog extends BottomSheetDialog implements SeekBar.OnSeekBar
 
         totalDuration.setText(MusicLibraryHelper.formatDurationTimeStyle(playerManager.getDuration()));
 
-        if (playerManager.getCurrentPosition() < 100)
-            currentDuration.setText(MusicLibraryHelper
-                    .formatDurationTimeStyle(percentToPosition(playerManager.getCurrentPosition())));
+        int duration = playerManager.getDuration();
+        int position = playerManager.getCurrentPosition();
+        songProgress.setProgress(duration > 0 ? (int) (position * 100L / duration) : 0);
+        currentDuration.setText(MusicLibraryHelper.formatDurationTimeStyle(position));
 
         setUpAudioDetails();
     }
 
     private int percentToPosition(int percent) {
-        return (playerManager.getDuration() * percent) / 100;
+        return (int) ((long) playerManager.getDuration() * percent / 100);
     }
 
     @Override

@@ -4,12 +4,12 @@
     android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="5dp"
+    android:paddingHorizontal="4dp"
     android:background="?selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
     android:orientation="horizontal"
-    android:padding="10dp">
+    android:paddingVertical="4dp">
 
     <ImageButton
         android:id="@+id/control_drag"
@@ -17,7 +17,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
         android:background="?android:attr/actionBarItemBackground"
-        android:contentDescription="@string/image"
+        android:contentDescription="@string/move_in_queue"
         android:minWidth="48dp"
         android:minHeight="48dp"
         android:padding="5dp"
@@ -35,7 +35,8 @@
             android:id="@+id/song_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/nunito_sans"
+            android:ellipsize="end"
+            android:fontFamily="@font/nunito_sans_semibold"
             android:maxLines="1"
             android:textColor="@color/colorTextHigh"
             android:textSize="@dimen/text_big" />
@@ -58,7 +59,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
         android:background="?android:attr/actionBarItemBackground"
-        android:contentDescription="@string/image"
+        android:contentDescription="@string/remove_from_queue"
         android:minWidth="48dp"
         android:minHeight="48dp"
         android:padding="5dp"

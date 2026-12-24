@@ -11,7 +11,7 @@ public class PlayerQueue {
     private static PlayerQueue instance = null;
     private final Random random = new Random();
     private List<Music> currentQueue;
-    private List<Integer> played;
+    private List<Integer> played = new ArrayList<>();
     private boolean shuffle = false;
     private boolean repeat = false;
     private int currentPosition = 0;
@@ -61,20 +61,21 @@ public class PlayerQueue {
     }
 
     public Music getCurrentMusic() {
-        if (currentQueue == null || currentQueue.isEmpty()) return null;
+        if (isCurrentPositionOutOfBound(currentPosition)) return null;
         return currentQueue.get(currentPosition);
     }
 
     public void addMusicListToQueue(List<Music> music) {
         if (currentQueue == null) {
-            currentQueue = new ArrayList<>(music);
+            setCurrentQueue(new ArrayList<>(music));
         } else {
             currentQueue.addAll(music);
         }
-        this.currentPosition = (shuffle) ? random.nextInt(currentQueue.size()) : 0;
     }
 
     public void next() {
+        if (currentQueue == null || currentQueue.isEmpty()) return;
+
         played.add(currentPosition);
         if (!repeat) {
             currentPosition = (shuffle)
@@ -92,6 +93,8 @@ public class PlayerQueue {
             int lastPosition = played.size() - 1;
             currentPosition = played.get(lastPosition);
             played.remove(lastPosition);
+            // songs may have been removed from the queue since
+            if (isCurrentPositionOutOfBound(currentPosition)) currentPosition = 0;
         }
     }
 

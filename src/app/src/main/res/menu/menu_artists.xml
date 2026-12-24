@@ -10,47 +10,52 @@
         app:showAsAction="ifRoom|collapseActionView" />
 
     <item
-        android:icon="@drawable/ic_filter"
-        android:title="@string/filter"
+        android:id="@+id/menu_sort"
+        android:icon="@drawable/ic_sort_a_z"
+        android:title="@string/sort"
         app:showAsAction="ifRoom">
 
         <menu>
 
-            <item
-                android:id="@+id/menu_sort_asc"
-                android:orderInCategory="0"
-                android:title="@string/a_z"
-                app:showAsAction="never" />
+            <group android:checkableBehavior="single">
 
-            <item
-                android:id="@+id/menu_sort_dec"
-                android:orderInCategory="1"
-                android:title="@string/z_a"
-                app:showAsAction="never" />
+                <item
+                    android:id="@+id/menu_sort_asc"
+                    android:orderInCategory="0"
+                    android:title="@string/a_z"
+                    app:showAsAction="never" />
 
-            <item
-                android:id="@+id/menu_most_songs"
-                android:orderInCategory="1"
-                android:title="@string/most_songs"
-                app:showAsAction="never" />
+                <item
+                    android:id="@+id/menu_sort_dec"
+                    android:orderInCategory="1"
+                    android:title="@string/z_a"
+                    app:showAsAction="never" />
 
-            <item
-                android:id="@+id/menu_least_songs"
-                android:orderInCategory="1"
-                android:title="@string/least_songs"
-                app:showAsAction="never" />
+                <item
+                    android:id="@+id/menu_most_songs"
+                    android:orderInCategory="1"
+                    android:title="@string/most_songs"
+                    app:showAsAction="never" />
 
-            <item
-                android:id="@+id/menu_most_albums"
-                android:orderInCategory="1"
-                android:title="@string/most_albums"
-                app:showAsAction="never" />
+                <item
+                    android:id="@+id/menu_least_songs"
+                    android:orderInCategory="1"
+                    android:title="@string/least_songs"
+                    app:showAsAction="never" />
 
-            <item
-                android:id="@+id/menu_least_albums"
-                android:orderInCategory="1"
-                android:title="@string/least_albums"
-                app:showAsAction="never" />
+                <item
+                    android:id="@+id/menu_most_albums"
+                    android:orderInCategory="1"
+                    android:title="@string/most_albums"
+                    app:showAsAction="never" />
+
+                <item
+                    android:id="@+id/menu_least_albums"
+                    android:orderInCategory="1"
+                    android:title="@string/least_albums"
+                    app:showAsAction="never" />
+
+            </group>
 
         </menu>
 

@@ -12,12 +12,16 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.atul.musicplayer.MPConstants;
+import com.atul.musicplayer.MPPreferences;
 import com.atul.musicplayer.R;
 import com.atul.musicplayer.adapter.SongsAdapter;
 import com.atul.musicplayer.helper.ListHelper;
+import com.atul.musicplayer.helper.SortMenuHelper;
 import com.atul.musicplayer.listener.MusicSelectListener;
 import com.atul.musicplayer.model.Music;
 import com.atul.musicplayer.viewmodel.MainViewModel;
+import com.atul.musicplayer.views.FastScroller;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
@@ -26,7 +30,7 @@ import java.util.List;
 
 public class SongsFragment extends Fragment implements SearchView.OnQueryTextListener {
 
-    private static MusicSelectListener listener;
+    private MusicSelectListener listener;
     private final List<Music> musicList = new ArrayList<>();
     private MainViewModel viewModel;
     private SongsAdapter songsAdapter;
@@ -40,14 +44,15 @@ public class SongsFragment extends Fragment implements SearchView.OnQueryTextLis
         // Unused
     }
 
-    public static SongsFragment newInstance(MusicSelectListener selectListener) {
-        SongsFragment.listener = selectListener;
+    public static SongsFragment newInstance() {
         return new SongsFragment();
     }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // not passed by the adapter, as the system recreates the fragment on its own
+        listener = (MusicSelectListener) requireActivity();
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
     }
 
@@ -65,49 +70,50 @@ public class SongsFragment extends Fragment implements SearchView.OnQueryTextLis
         recyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
         songsAdapter = new SongsAdapter(listener, musicList);
         recyclerView.setAdapter(songsAdapter);
+        FastScroller.attachTo(recyclerView);
 
         shuffleControl.setOnClickListener(v -> listener.playQueue(musicList, true));
-        viewModel.getSongsList().observe(requireActivity(), this::setUpUi);
+        viewModel.getSongsList().observe(getViewLifecycleOwner(), this::setUpUi);
 
         setUpOptions();
         return view;
     }
 
     private void setUpUi(List<Music> songList) {
-        unChangedList = songList;
-        musicList.clear();
-        musicList.addAll(unChangedList);
-        shuffleControl.setText(String.valueOf(songList.size()));
+        unChangedList = ListHelper.sortMusic(songList, getSortOrder());
+        updateAdapter(unChangedList);
     }
 
     private void setUpOptions() {
+        SortMenuHelper.setSortOrder(toolbar.getMenu(), getSortOrder());
         toolbar.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-
-            if (id == R.id.search) {
+            if (item.getItemId() == R.id.search) {
                 searchView = (SearchView) item.getActionView();
                 setUpSearchView();
                 return true;
-            } else if (id == R.id.menu_sort_asc) {
-                updateAdapter(ListHelper.sortMusic(musicList, false));
-                return true;
-            } else if (id == R.id.menu_sort_dec) {
-                updateAdapter(ListHelper.sortMusic(musicList, true));
-                return true;
-            } else if (id == R.id.menu_newest_first) {
-                updateAdapter(ListHelper.sortMusicByDateAdded(musicList, false));
-                return true;
-            } else if (id == R.id.menu_oldest_first) {
-                updateAdapter(ListHelper.sortMusicByDateAdded(musicList, true));
-                return true;
             }
 
-            return false;
+            int order = SortMenuHelper.getSortOrder(item);
+            if (order == -1) return false;
+
+            setSortOrder(order);
+            return true;
         });
         toolbar.setNavigationOnClickListener(v -> {
             if (searchView == null || searchView.isIconified())
                 requireActivity().finish();
         });
+    }
+
+    private int getSortOrder() {
+        return MPPreferences.getSortOrder(requireContext(), MPConstants.SETTINGS_SORT_SONGS);
+    }
+
+    private void setSortOrder(int order) {
+        SortMenuHelper.setSortOrder(toolbar.getMenu(), order);
+        MPPreferences.storeSortOrder(requireContext(), MPConstants.SETTINGS_SORT_SONGS, order);
+        unChangedList = ListHelper.sortMusic(unChangedList, order);
+        updateAdapter(ListHelper.sortMusic(musicList, order));
     }
 
     private void setUpSearchView() {

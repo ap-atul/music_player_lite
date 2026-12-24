@@ -13,6 +13,7 @@ import static com.atul.musicplayer.MPConstants.VOLUME_DUCK;
 import static com.atul.musicplayer.MPConstants.VOLUME_NORMAL;
 
 import android.annotation.SuppressLint;
+import android.app.Notification;
 import android.bluetooth.BluetoothDevice;
 import android.content.BroadcastReceiver;
 import android.content.ContentUris;
@@ -25,8 +26,14 @@ import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
+import android.support.v4.media.MediaMetadataCompat;
+import android.support.v4.media.session.MediaSessionCompat;
 import android.support.v4.media.session.PlaybackStateCompat;
+
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
@@ -36,22 +43,30 @@ import com.atul.musicplayer.model.Music;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 
-public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, MediaPlayer.OnCompletionListener, MediaPlayer.OnPreparedListener {
+public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, MediaPlayer.OnCompletionListener, MediaPlayer.OnPreparedListener, MediaPlayer.OnErrorListener {
+
+    private static final String TAG = "PlayerManager";
 
     private final Context context;
     private final PlayerService playerService;
     private final AudioManager audioManager;
-    private final List<PlayerListener> playerListeners = new ArrayList<>();
+    private final List<PlayerListener> playerListeners = new CopyOnWriteArrayList<>();
     private final PlayerQueue playerQueue;
     private final MutableLiveData<Integer> progressPercent = new MutableLiveData<>();
     private final Observer<Integer> progressObserver;
-    private int playerState;
     private MediaPlayer mediaPlayer;
     private NotificationReceiver notificationReceiver;
-    private PlayerNotificationManager notificationManager;
+    // the player only accepts start/pause/seek/getDuration once it is prepared
+    private boolean prepared;
+    private boolean preparing;
+    private boolean playWhenReady;
+    private boolean inForeground;
+    // songs that failed to play in a row, to stop when nothing in the queue is playable
+    private int failedSongs;
     private int currentAudioFocus = AUDIO_NO_FOCUS_NO_DUCK;
     private boolean playOnFocusGain;
     private final AudioManager.OnAudioFocusChangeListener audioFocusChangeListener =
@@ -71,11 +86,12 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
                             // Lost audio focus, but will gain it back (shortly), so note whether
                             // playback should resume
                             currentAudioFocus = AUDIO_NO_FOCUS_NO_DUCK;
-                            playOnFocusGain = isMediaPlayer() && (playerState == PlaybackStateCompat.STATE_PLAYING || playerState == PlaybackStateCompat.STATE_NONE);
+                            playOnFocusGain = playOnFocusGain || isPlaying() || (preparing && playWhenReady);
                             break;
                         case AudioManager.AUDIOFOCUS_LOSS:
                             // Lost audio focus, probably "permanently"
                             currentAudioFocus = AUDIO_NO_FOCUS_NO_DUCK;
+                            playOnFocusGain = false;
                             break;
                     }
 
@@ -141,7 +157,6 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
     }
 
     private void setPlayerState(@PlayerListener.State int state) {
-        playerState = state;
         for (PlayerListener listener : playerListeners) {
             listener.onStateChanged(state);
         }
@@ -149,10 +164,20 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
         PlayerNotificationManager nm = playerService.getNotificationManager();
         if (nm != null) nm.updateNotification();
 
-        int playbackState = isPlaying() ? PlaybackStateCompat.STATE_PLAYING : PlaybackStateCompat.STATE_PAUSED;
-        int currentPosition = mediaPlayer == null ? 0 : mediaPlayer.getCurrentPosition();
+        updatePlaybackState();
+    }
 
-        playerService.getMediaSessionCompat().setPlaybackState(
+    private void updatePlaybackState() {
+        MediaSessionCompat mediaSession = playerService.getMediaSessionCompat();
+        if (mediaSession == null) return;
+
+        int playbackState;
+        if (mediaPlayer == null) playbackState = PlaybackStateCompat.STATE_STOPPED;
+        else if (isPlaying()) playbackState = PlaybackStateCompat.STATE_PLAYING;
+        else if (preparing && playWhenReady) playbackState = PlaybackStateCompat.STATE_BUFFERING;
+        else playbackState = PlaybackStateCompat.STATE_PAUSED;
+
+        mediaSession.setPlaybackState(
                 new PlaybackStateCompat.Builder()
                         .setActions(
                                 PlaybackStateCompat.ACTION_PLAY |
@@ -161,8 +186,24 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
                                         PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS |
                                         PlaybackStateCompat.ACTION_SEEK_TO |
                                         PlaybackStateCompat.ACTION_PLAY_PAUSE)
-                        .setState(playbackState, currentPosition, 0)
+                        .setState(playbackState, getCurrentPosition(), isPlaying() ? 1f : 0f)
                         .build());
+    }
+
+    // shown by the system media controls and on connected devices
+    private void updateMetadata() {
+        MediaSessionCompat mediaSession = playerService.getMediaSessionCompat();
+        PlayerNotificationManager nm = playerService.getNotificationManager();
+        Music music = getCurrentMusic();
+        if (mediaSession == null || nm == null || music == null) return;
+
+        mediaSession.setMetadata(new MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, music.title)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, music.artist)
+                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, music.album)
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, getDuration())
+                .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, nm.getAlbumArt(music))
+                .build());
     }
 
     public Music getCurrentMusic() {
@@ -170,11 +211,11 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
     }
 
     public int getCurrentPosition() {
-        return mediaPlayer != null ? mediaPlayer.getCurrentPosition() : 0;
+        return mediaPlayer != null && prepared ? mediaPlayer.getCurrentPosition() : 0;
     }
 
     public int getDuration() {
-        return mediaPlayer != null ? mediaPlayer.getDuration() : 0;
+        return mediaPlayer != null && prepared ? mediaPlayer.getDuration() : 0;
     }
 
     public PlayerQueue getPlayerQueue() {
@@ -201,7 +242,7 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
     public void addMusicQueue(List<Music> musicList) {
         playerQueue.addMusicListToQueue(new ArrayList<>(musicList));
 
-        if (mediaPlayer == null || !mediaPlayer.isPlaying())
+        if (mediaPlayer == null)
             initMediaPlayer();  // play when ready
     }
 
@@ -210,19 +251,45 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
     }
 
     public void detachService() {
-        if (!isPlaying()) {
-            playerService.stopForeground(false);
+        if (!isPlaying() && !playOnFocusGain) {
+            leaveForeground();
         }
     }
 
     public void attachService() {
-        if (notificationManager != null) {
+        enterForeground();
+    }
+
+    /**
+     * Android 12+ does not allow an app in the background to start a foreground service, except
+     * for a few cases such as media buttons and notification actions.
+     *
+     * @return true if the service is running in the foreground
+     */
+    private boolean enterForeground() {
+        if (inForeground) return true;
+
+        PlayerNotificationManager nm = playerService.getNotificationManager();
+        Notification notification = nm != null ? nm.createNotification() : null;
+        if (notification == null) return false;
+
+        try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                playerService.startForeground(NOTIFICATION_ID, notificationManager.createNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                playerService.startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             } else {
-                playerService.startForeground(NOTIFICATION_ID, notificationManager.createNotification());
+                playerService.startForeground(NOTIFICATION_ID, notification);
             }
+            inForeground = true;
+        } catch (IllegalStateException | SecurityException e) {
+            // ForegroundServiceStartNotAllowedException is an IllegalStateException
+            Log.w(TAG, "Not allowed to start in the foreground", e);
         }
+        return inForeground;
+    }
+
+    private void leaveForeground() {
+        playerService.stopForeground(false);
+        inForeground = false;
     }
 
     @Override
@@ -234,15 +301,15 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
 
     @Override
     public void onPrepared(MediaPlayer mp) {
-        mp.start();
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                playerService.startForeground(NOTIFICATION_ID, notificationManager.createNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            } else {
-                playerService.startForeground(NOTIFICATION_ID, notificationManager.createNotification());
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+        prepared = true;
+        preparing = false;
+        failedSongs = 0;
+        updateMetadata();
+        if (playWhenReady) {
+            mp.start();
+            playerService.ensureStarted();
+            enterForeground();
+            setPlayerState(PlayerListener.State.PLAYING);
         }
 
         for (PlayerListener listener : playerListeners)
@@ -255,7 +322,7 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
     }
 
     public boolean isPlaying() {
-        return isMediaPlayer() && mediaPlayer.isPlaying();
+        return isMediaPlayer() && prepared && mediaPlayer.isPlaying();
     }
 
     public boolean isMediaPlayer() {
@@ -263,28 +330,45 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
     }
 
     public void pauseMediaPlayer() {
-        if (mediaPlayer == null) return;
-        setPlayerState(PlayerListener.State.PAUSED);
-        mediaPlayer.pause();
+        playOnFocusGain = false;
+        pause(false);
+    }
 
-        playerService.stopForeground(false);
-        notificationManager.getNotificationManager().notify(NOTIFICATION_ID, notificationManager.createNotification());
+    private void pause(boolean stayInForeground) {
+        if (mediaPlayer == null) return;
+
+        playWhenReady = false;
+        if (isPlaying()) mediaPlayer.pause();
+        if (!stayInForeground) leaveForeground();
+        setPlayerState(PlayerListener.State.PAUSED);
     }
 
     public void resumeMediaPlayer() {
-        if (!isPlaying()) {
-            if (mediaPlayer == null) {
-                initMediaPlayer();
-            }
-            mediaPlayer.start();
-            setPlayerState(PlayerListener.State.RESUMED);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                playerService.startForeground(NOTIFICATION_ID, notificationManager.createNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            } else {
-                playerService.startForeground(NOTIFICATION_ID, notificationManager.createNotification());
-            }
-            notificationManager.updateNotification();
+        if (isPlaying()) return;
+
+        if (preparing) {
+            playWhenReady = true;
+            return;
         }
+
+        if (!prepared) {
+            initMediaPlayer(); // starts once prepared
+            return;
+        }
+
+        // Without the foreground service the system would kill the playback, so stay paused
+        // when it isn't allowed (eg: headset connected while the app is in the background).
+        playerService.ensureStarted();
+        if (!enterForeground()) return;
+
+        if (currentAudioFocus != AUDIO_FOCUSED) {
+            // another app took it since, get it back to not play over that app
+            tryToGetAudioFocus();
+            mediaPlayer.setVolume(VOLUME_NORMAL, VOLUME_NORMAL);
+        }
+
+        mediaPlayer.start();
+        setPlayerState(PlayerListener.State.PLAYING);
     }
 
     public void playPrev() {
@@ -297,34 +381,35 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
         initMediaPlayer();
     }
 
+    /**
+     * Pauses but keeps the notification, to resume from the background.
+     */
+    public void pauseInForeground() {
+        playOnFocusGain = false;
+        pause(true);
+    }
+
     public void playPause() {
         if (isPlaying()) {
-            mediaPlayer.pause();
-            setPlayerState(PlayerListener.State.PAUSED);
+            pauseInForeground();
         } else {
-            if (mediaPlayer == null) {
-                initMediaPlayer();
-            }
-            mediaPlayer.start();
-            setPlayerState(PlayerListener.State.PLAYING);
+            resumeMediaPlayer();
         }
     }
 
+    /**
+     * Stops the playback. The manager can still be used to play again afterwards.
+     */
     public void release() {
-        progressPercent.removeObserver(progressObserver);
         audioManager.abandonAudioFocus(audioFocusChangeListener);
+        playOnFocusGain = false;
+        playWhenReady = false;
+        prepared = false;
+        preparing = false;
 
         if (mediaObserver != null) {
             mediaObserver.stop();
             mediaObserver = null;
-        }
-
-        if (playerService != null) {
-            playerService.stopForeground(true);
-            if (notificationManager != null) {
-                notificationManager.getNotificationManager().cancel(NOTIFICATION_ID);
-            }
-            playerService.stopSelf();
         }
 
         if (mediaPlayer != null) {
@@ -332,21 +417,41 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
             mediaPlayer = null;
         }
 
+        playerService.stopForeground(true);
+        inForeground = false;
+        PlayerNotificationManager nm = playerService.getNotificationManager();
+        if (nm != null) nm.getNotificationManager().cancel(NOTIFICATION_ID);
+        playerService.stopSelf();
+        updatePlaybackState();
+
         for (PlayerListener playerListener : playerListeners)
             playerListener.onRelease();
     }
 
+    /**
+     * Releases everything, called when the service is destroyed.
+     */
+    public void destroy() {
+        unregisterActionsReceiver();
+        release();
+        progressPercent.removeObserver(progressObserver);
+        playerListeners.clear();
+    }
+
     public void seekTo(int position) {
-        if (mediaPlayer != null) {
+        if (mediaPlayer != null && prepared) {
             mediaPlayer.seekTo(position);
+            updatePlaybackState();
         }
     }
 
     private void configurePlayerState() {
 
         if (currentAudioFocus == AUDIO_NO_FOCUS_NO_DUCK) {
-            // We don't have audio focus and can't duck, so we have to pause
-            pauseMediaPlayer();
+            // We don't have audio focus and can't duck, so we have to pause. While waiting to get
+            // focus back (eg: a phone call) stay in the foreground, as the service would not be
+            // allowed to return to it from the background.
+            pause(playOnFocusGain);
         } else {
 
             if (currentAudioFocus == AUDIO_NO_FOCUS_CAN_DUCK) {
@@ -358,8 +463,8 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
 
             // If we were playing when we lost focus, we need to resume playing.
             if (playOnFocusGain) {
-                resumeMediaPlayer();
                 playOnFocusGain = false;
+                resumeMediaPlayer();
             }
         }
     }
@@ -377,6 +482,13 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
     }
 
     private void initMediaPlayer() {
+        Music currentMusic = playerQueue.getCurrentMusic();
+        if (currentMusic == null) return;
+
+        prepared = false;
+        preparing = true;
+        playWhenReady = true;
+
         if (mediaPlayer != null) {
             mediaPlayer.reset();
         } else {
@@ -384,30 +496,48 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
 
             mediaPlayer.setOnPreparedListener(this);
             mediaPlayer.setOnCompletionListener(this);
+            mediaPlayer.setOnErrorListener(this);
             mediaPlayer.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK);
             mediaPlayer.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build());
-
-            notificationManager = playerService.getNotificationManager();
         }
 
         tryToGetAudioFocus();
-        Music currentMusic = playerQueue.getCurrentMusic();
-        if (currentMusic != null) {
-            Uri trackUri = ContentUris.withAppendedId(
-                    android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, currentMusic.id);
+        Uri trackUri = ContentUris.withAppendedId(
+                android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, currentMusic.id);
 
-            try {
-                mediaPlayer.setDataSource(context, trackUri);
-                mediaPlayer.prepareAsync();
-                setPlayerState(PlayerListener.State.PLAYING);
-
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+        try {
+            mediaPlayer.setDataSource(context, trackUri);
+            mediaPlayer.prepareAsync();
+            setPlayerState(PlayerListener.State.PLAYING);
+        } catch (Exception e) {
+            // eg: the file was deleted
+            Log.w(TAG, "Could not open " + trackUri, e);
+            if (canSkipFailedSong())
+                new Handler(Looper.getMainLooper()).post(this::playNext);
         }
+    }
+
+    @Override
+    public boolean onError(MediaPlayer mp, int what, int extra) {
+        Log.w(TAG, "Could not play the song: " + what + ", " + extra);
+        // when not handled, the player calls onCompletion, which plays the next song
+        return !canSkipFailedSong();
+    }
+
+    private boolean canSkipFailedSong() {
+        prepared = false;
+        preparing = false;
+        failedSongs++;
+
+        List<Music> queue = playerQueue.getCurrentQueue();
+        if (queue != null && failedSongs < queue.size()) return true;
+
+        failedSongs = 0;
+        pauseMediaPlayer();
+        return false;
     }
 
     @Override
@@ -418,6 +548,10 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
 
         @Override
         public void onReceive(@NonNull final Context context, @NonNull final Intent intent) {
+            // ACTION_HEADSET_PLUG is sticky: the current state is delivered on registration,
+            // which is not the user plugging in a headset
+            if (isInitialStickyBroadcast()) return;
+
             final String action = intent.getAction();
 
             Music currentSong = null;
@@ -495,7 +629,7 @@ public class PlayerManager implements MediaPlayer.OnBufferingUpdateListener, Med
                     if (mediaPlayer != null && isPlaying()) {
                         int duration = mediaPlayer.getDuration();
                         if (duration > 0) {
-                            int percent = mediaPlayer.getCurrentPosition() * 100 / duration;
+                            int percent = (int) (mediaPlayer.getCurrentPosition() * 100L / duration);
                             progressPercent.postValue(percent);
                         }
                     }

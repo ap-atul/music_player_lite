@@ -1,5 +1,7 @@
 package com.atul.musicplayer.activities;
 
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -14,8 +16,10 @@ import com.atul.musicplayer.MPPreferences;
 import com.atul.musicplayer.R;
 import com.atul.musicplayer.adapter.SongsAdapter;
 import com.atul.musicplayer.helper.ThemeHelper;
+import com.atul.musicplayer.helper.WindowHelper;
 import com.atul.musicplayer.listener.MusicSelectListener;
 import com.atul.musicplayer.model.Album;
+import com.atul.musicplayer.views.FastScroller;
 import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
@@ -23,6 +27,10 @@ import com.google.android.material.floatingactionbutton.ExtendedFloatingActionBu
 import java.util.Locale;
 
 public class SelectedAlbumActivity extends AppCompatActivity {
+
+    // Not passed in the intent: a transaction is limited to about 1 MB, which a few thousand
+    // songs exceed.
+    private static Album selected;
 
     private final
     MusicSelectListener musicSelectListener = MPConstants.musicSelectListener;
@@ -33,14 +41,26 @@ public class SelectedAlbumActivity extends AppCompatActivity {
     private MaterialToolbar toolbar;
     private Album album;
 
+    public static void start(Context context, Album album) {
+        selected = album;
+        context.startActivity(new Intent(context, SelectedAlbumActivity.class));
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setTheme(ThemeHelper.getTheme(MPPreferences.getTheme(getApplicationContext())));
         AppCompatDelegate.setDefaultNightMode(MPPreferences.getThemeMode(getApplicationContext()));
         setContentView(R.layout.activity_selected_album);
+        WindowHelper.applySystemBarInsets(this);
 
-        album = getIntent().getParcelableExtra("album");
+        album = selected;
+        if (musicSelectListener == null || album == null) {
+            // The system restored this screen in a new process: there is no player to use until
+            // the main activity is back.
+            finish();
+            return;
+        }
 
         ExtendedFloatingActionButton shuffleControl = findViewById(R.id.shuffle_button);
         albumArt = findViewById(R.id.album_art);
@@ -54,6 +74,7 @@ public class SelectedAlbumActivity extends AppCompatActivity {
         RecyclerView recyclerView = findViewById(R.id.songs_layout);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(new SongsAdapter(musicSelectListener, album.music));
+        FastScroller.attachTo(recyclerView);
 
         shuffleControl.setOnClickListener(v -> musicSelectListener.playQueue(album.music, true));
 
@@ -79,10 +100,7 @@ public class SelectedAlbumActivity extends AppCompatActivity {
 
     private void setAlbumDataToUi() {
         albumName.setText(album.title);
-        albumDetails.setText(String.format(Locale.getDefault(), "%s . %s . %d songs",
-                album.music.get(0).artist,
-                album.year,
-                album.music.size()));
+        albumDetails.setText(album.getDetails());
 
         Glide.with(this)
                 .load(album.music.get(0).albumArt)

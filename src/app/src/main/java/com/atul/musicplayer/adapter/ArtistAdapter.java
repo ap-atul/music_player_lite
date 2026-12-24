@@ -58,8 +58,11 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.MyViewHold
             artistName = itemView.findViewById(R.id.artist_name);
             artistHistory = itemView.findViewById(R.id.artist_history);
 
-            itemView.findViewById(R.id.root_layout).setOnClickListener(v ->
-                    selectListener.selectedArtist(artistList.get(getAdapterPosition())));
+            itemView.findViewById(R.id.root_layout).setOnClickListener(v -> {
+                int position = getAdapterPosition();
+                if (position != RecyclerView.NO_POSITION)
+                    selectListener.selectedArtist(artistList.get(position));
+            });
         }
     }
 }

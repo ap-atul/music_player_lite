@@ -6,7 +6,7 @@
     <string name="shuffle_button">Shuffle</string>
     <string name="album_art_dir">content://media/external/audio/albumart</string>
     <string name="search">Search</string>
-    <string name="filter">Filter</string>
+    <string name="sort">Sort</string>
     <string name="a_z">A-Z</string>
     <string name="z_a">Z-A</string>
     <string name="newest_first">Newest first</string>
@@ -49,6 +49,21 @@
     <string name="tab_layout_title">Bottom horizontal menu</string>
     <string name="auto_play_next_songs">Auto play the song list</string>
     <string name="auto_play_summary">when enabled, will play the song list automatically</string>
+    <string name="play_pause">Play or pause</string>
+    <string name="previous_song">Previous song</string>
+    <string name="next_song">Next song</string>
+    <string name="repeat_song">Repeat song</string>
+    <string name="show_queue">Show queue</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="move_in_queue">Drag to move</string>
+    <string name="remove_from_queue">Remove from queue</string>
+    <string name="sleep_timer_range">Enter 1 to %1$d minutes</string>
+    <string name="permission_title">Access your music</string>
+    <string name="permission_message">Allow access to the audio files on your device to play them</string>
+    <string name="allow">Allow</string>
+    <string name="queue_title">QUEUE</string>
+    <string name="song_position">Song position</string>
+    <string name="no_browser">No app found to open the link</string>
 
 
 </resources>

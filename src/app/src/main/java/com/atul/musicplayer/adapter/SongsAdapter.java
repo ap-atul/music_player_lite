@@ -52,14 +52,10 @@ public class SongsAdapter extends RecyclerView.Adapter<SongsAdapter.MyViewHolder
                         music.album)
         );
 
-        if (music.dateAdded == -1)
-            holder.songHistory.setVisibility(View.GONE);
-        else
-            holder.songHistory.setText(
-                    String.format(Locale.getDefault(), "%s • %s",
-                            MusicLibraryHelper.formatDuration(music.duration),
-                            MusicLibraryHelper.formatDate(music.dateAdded))
-            );
+        holder.songDuration.setText(MusicLibraryHelper.formatDurationTimeStyle(music.duration));
+        holder.songDate.setVisibility(music.dateAdded == -1 ? View.GONE : View.VISIBLE);
+        if (music.dateAdded != -1)
+            holder.songDate.setText(MusicLibraryHelper.formatDate(music.dateAdded));
 
         if (state) {
             if (!music.albumArt.isEmpty()) {
@@ -84,7 +80,8 @@ public class SongsAdapter extends RecyclerView.Adapter<SongsAdapter.MyViewHolder
 
         private final TextView songName;
         private final TextView albumName;
-        private final TextView songHistory;
+        private final TextView songDuration;
+        private final TextView songDate;
         private final ImageView albumArt;
         private final MaterialCardView albumArtLayout;
 
@@ -92,19 +89,23 @@ public class SongsAdapter extends RecyclerView.Adapter<SongsAdapter.MyViewHolder
             super(itemView);
 
             albumArt = itemView.findViewById(R.id.album_art);
-            songHistory = itemView.findViewById(R.id.song_history);
+            songDuration = itemView.findViewById(R.id.song_duration);
+            songDate = itemView.findViewById(R.id.song_date);
             songName = itemView.findViewById(R.id.song_name);
             albumName = itemView.findViewById(R.id.song_album);
             albumArtLayout = itemView.findViewById(R.id.album_art_layout);
 
 
             itemView.findViewById(R.id.root_layout).setOnClickListener(v -> {
+                        int position = getAdapterPosition();
+                        if (listener == null || position < 0 || position >= musicList.size()) return;
+
                         List<Music> toPlay = new ArrayList<>();
                         boolean autoPlay = MPPreferences.getAutoPlay(itemView.getContext());
                         if (autoPlay) {
-                            toPlay.addAll(musicList.subList(getAdapterPosition(), musicList.size()));
+                            toPlay.addAll(musicList.subList(position, musicList.size()));
                         } else {
-                            toPlay.add(musicList.get(getAdapterPosition()));
+                            toPlay.add(musicList.get(position));
                         }
                         listener.playQueue(toPlay, false);
                     }

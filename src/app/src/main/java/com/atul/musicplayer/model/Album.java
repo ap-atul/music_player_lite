@@ -28,6 +28,17 @@ public class Album implements Parcelable {
     public Long duration;
     public List<Music> music;
 
+    /**
+     * For example "Artist • 1999 • 12 songs", without the year when it's unknown.
+     */
+    public String getDetails() {
+        String songs = music.size() == 1 ? "1 song" : music.size() + " songs";
+        String artistName = music.get(0).artist;
+        return year.isEmpty() || year.equals("0")
+                ? artistName + " • " + songs
+                : artistName + " • " + year + " • " + songs;
+    }
+
     public Album(String artist, String title, String year, Long duration, List<Music> music) {
         this.artist = ListHelper.ifNull(artist);
         this.title = ListHelper.ifNull(title);

@@ -24,11 +24,17 @@ public class MPPreferences {
     }
 
     public static void storeTheme(Context context, int theme) {
-        getEditor(context).putInt(MPConstants.SETTINGS_THEME, theme).apply();
+        getEditor(context).putInt(MPConstants.SETTINGS_ACCENT, MPConstants.ACCENT_LIST.indexOf(theme)).apply();
     }
 
     public static int getTheme(Context context) {
-        return getSharedPref(context).getInt(MPConstants.SETTINGS_THEME, R.color.blue);
+        SharedPreferences preferences = getSharedPref(context);
+        int position = preferences.contains(MPConstants.SETTINGS_ACCENT)
+                ? preferences.getInt(MPConstants.SETTINGS_ACCENT, -1)
+                : MPConstants.ACCENT_IDS_0_17.indexOf(preferences.getInt(MPConstants.SETTINGS_THEME_0_17, 0));
+
+        if (position < 0 || position >= MPConstants.ACCENT_LIST.size()) return R.color.blue;
+        return MPConstants.ACCENT_LIST.get(position);
     }
 
     public static void storeAlbumRequest(Context context, boolean val) {
@@ -45,6 +51,14 @@ public class MPPreferences {
 
     public static boolean getAutoPlay(Context context) {
         return getSharedPref(context).getBoolean(MPConstants.SETTINGS_AUTO_PLAY, true);
+    }
+
+    public static void storeSortOrder(Context context, String key, int order) {
+        getEditor(context).putInt(key, order).apply();
+    }
+
+    public static int getSortOrder(Context context, String key) {
+        return getSharedPref(context).getInt(key, MPConstants.SORT_A_Z);
     }
 
     public static void storeThemeMode(Context context, int theme) {

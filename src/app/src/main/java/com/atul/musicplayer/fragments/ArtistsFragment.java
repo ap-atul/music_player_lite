@@ -1,6 +1,5 @@
 package com.atul.musicplayer.fragments;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,13 +11,17 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.atul.musicplayer.MPConstants;
+import com.atul.musicplayer.MPPreferences;
 import com.atul.musicplayer.R;
 import com.atul.musicplayer.activities.SelectedArtistActivity;
 import com.atul.musicplayer.adapter.ArtistAdapter;
 import com.atul.musicplayer.helper.ListHelper;
+import com.atul.musicplayer.helper.SortMenuHelper;
 import com.atul.musicplayer.listener.ArtistSelectListener;
 import com.atul.musicplayer.model.Artist;
 import com.atul.musicplayer.viewmodel.MainViewModel;
+import com.atul.musicplayer.views.FastScroller;
 import com.google.android.material.appbar.MaterialToolbar;
 
 import java.util.ArrayList;
@@ -60,12 +63,13 @@ public class ArtistsFragment extends Fragment implements SearchView.OnQueryTextL
         recyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
         artistAdapter = new ArtistAdapter(this, artistList);
         recyclerView.setAdapter(artistAdapter);
+        FastScroller.attachTo(recyclerView);
 
-        viewModel.getArtistList().observe(requireActivity(), artists -> {
-            unchangedList = artists;
+        viewModel.getArtistList().observe(getViewLifecycleOwner(), artists -> {
+            unchangedList = ListHelper.sortArtists(artists, getSortOrder());
             updateAdapter(unchangedList);
         });
-        viewModel.getAlbumList().observe(requireActivity(), albums ->
+        viewModel.getAlbumList().observe(getViewLifecycleOwner(), albums ->
                 viewModel.parseArtistList(albums));
 
         setUpOptions();
@@ -73,39 +77,35 @@ public class ArtistsFragment extends Fragment implements SearchView.OnQueryTextL
     }
 
     private void setUpOptions() {
+        SortMenuHelper.setSortOrder(toolbar.getMenu(), getSortOrder());
         toolbar.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-
-            if (id == R.id.search) {
+            if (item.getItemId() == R.id.search) {
                 searchView = (SearchView) item.getActionView();
                 setUpSearchView();
                 return true;
-            } else if (id == R.id.menu_sort_asc) {
-                updateAdapter(ListHelper.sortArtistByName(artistList, false));
-                return true;
-            } else if (id == R.id.menu_sort_dec) {
-                updateAdapter(ListHelper.sortArtistByName(artistList, true));
-                return true;
-            } else if (id == R.id.menu_most_songs) {
-                updateAdapter(ListHelper.sortArtistBySongs(artistList, false));
-                return true;
-            } else if (id == R.id.menu_least_songs) {
-                updateAdapter(ListHelper.sortArtistBySongs(artistList, true));
-                return true;
-            } else if (id == R.id.menu_most_albums) {
-                updateAdapter(ListHelper.sortArtistByAlbums(artistList, false));
-                return true;
-            } else if (id == R.id.menu_least_albums) {
-                updateAdapter(ListHelper.sortArtistByAlbums(artistList, true));
-                return true;
             }
 
-            return false;
+            int order = SortMenuHelper.getSortOrder(item);
+            if (order == -1) return false;
+
+            setSortOrder(order);
+            return true;
         });
         toolbar.setNavigationOnClickListener(v -> {
             if (searchView == null || searchView.isIconified())
                 requireActivity().finish();
         });
+    }
+
+    private int getSortOrder() {
+        return MPPreferences.getSortOrder(requireContext(), MPConstants.SETTINGS_SORT_ARTISTS);
+    }
+
+    private void setSortOrder(int order) {
+        SortMenuHelper.setSortOrder(toolbar.getMenu(), order);
+        MPPreferences.storeSortOrder(requireContext(), MPConstants.SETTINGS_SORT_ARTISTS, order);
+        unchangedList = ListHelper.sortArtists(unchangedList, order);
+        updateAdapter(ListHelper.sortArtists(artistList, order));
     }
 
     private void setUpSearchView() {
@@ -132,8 +132,6 @@ public class ArtistsFragment extends Fragment implements SearchView.OnQueryTextL
 
     @Override
     public void selectedArtist(Artist artist) {
-        requireActivity().startActivity(new Intent(
-                getActivity(), SelectedArtistActivity.class
-        ).putExtra("artist", artist));
+        SelectedArtistActivity.start(requireActivity(), artist);
     }
 }

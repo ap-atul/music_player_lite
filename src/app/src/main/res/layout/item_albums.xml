@@ -15,17 +15,15 @@
         android:layout_margin="10dp"
         android:clickable="true"
         android:focusable="true"
-        app:cardCornerRadius="10dp"
-        app:cardElevation="10dp"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="2dp"
         app:rippleColor="?colorPrimary"
-        app:strokeColor="@color/windowBackground"
-        app:strokeWidth="1dp">
+        app:strokeWidth="0dp">
 
-        <ImageView
+        <com.atul.musicplayer.views.SquareImageView
             android:id="@+id/album_art"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
             android:contentDescription="@string/image"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_album_art" />
@@ -42,22 +40,22 @@
             android:id="@+id/album_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:fontFamily="@font/nunito_sans"
+            android:ellipsize="end"
+            android:fontFamily="@font/nunito_sans_semibold"
             android:maxLines="1"
-            android:padding="3dp"
-            android:textAlignment="center"
-            android:textColor="@color/colorTextMed"
+            android:paddingHorizontal="12dp"
+            android:textColor="@color/colorTextHigh"
             android:textSize="@dimen/text_big" />
 
         <TextView
             android:id="@+id/album_details"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
             android:fontFamily="@font/nunito_sans"
             android:maxLines="1"
-            android:textAlignment="center"
+            android:paddingHorizontal="12dp"
             android:textColor="@color/colorTextLow"
             android:textSize="@dimen/text_medium" />
 
